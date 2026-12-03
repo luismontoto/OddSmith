@@ -3,7 +3,19 @@ import { successProbability } from './probability'
 
 
 const applyStep: Record<Step['countsAs'], (p: number, step: Step) => number> = {
-    success: (p, step) => p + (p > 0 ? (step.extraOnSix ?? 0) / 6 : 0),
+    success: (p, step) => {
+        let result = p
+        // Reroll 1s: si sacas 1, repites. Multiplica la probabilidad por 7/6.
+        if (step.rerollOnes && result > 0 && result < 1) {
+            result = result * 7 / 6
+        }
+        // Reroll all: si fallas, repites. Nueva probabilidad: p + (1-p)*p = p*(2-p)
+        if (step.rerollAll && result > 0 && result < 1) {
+            result = result + (1 - result) * result
+        }
+        // Extra dice from sustained hits (6s generate extra dice)
+        return result + (result > 0 ? (step.extraOnSix ?? 0) / 6 : 0)
+    },
     failure: (p) => 1 - p,
 }
 
@@ -15,9 +27,32 @@ export function stepProbability(step: Step): number {
 // The other hits, plus any extra dice from sustained hits, still roll it.
 function lethalPairFactor(step: Step, next: Step): number {
     const p = successProbability(step.threshold);
-    const sixes = p > 0 ? 1 / 6 : 0;
+    
+    // Calculate probabilities accounting for rerolls
+    let sixes: number;
+    let otherHits: number;
+    
+    if (step.rerollOnes && p > 0 && p < 1) {
+        // With reroll ones: P(6) = 1/6 + 1/6 * 1/6 = 7/36
+        sixes = 7 / 36;
+        // P(success with reroll) = p * 7/6
+        const pWithReroll = p * 7 / 6;
+        otherHits = pWithReroll - sixes;
+    } else {
+        sixes = p > 0 ? 1 / 6 : 0;
+        otherHits = p - sixes;
+    }
+    
+    // Apply reroll all to other hits (not sixes, as they skip the next step)
+    if (step.rerollAll && otherHits > 0 && otherHits < 5/6) {
+        // With reroll all: failed dice are rerolled
+        // P(success excluding 6s) = P(success excluding 6s) + P(failure) * P(success)
+        // But we need to exclude 6s from the calculation
+        const failChance = 1 - p;
+        otherHits = otherHits + failChance * p;
+    }
+    
     const extraDice = (step.extraOnSix ?? 0) * sixes;
-    const otherHits = p - sixes;
     return sixes + (otherHits + extraDice) * stepProbability(next);
 }
 

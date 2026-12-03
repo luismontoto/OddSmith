@@ -132,3 +132,120 @@ it('ignores lethalOnSix on a failure step', () => {
     ])
     expect(result).toBeCloseTo(4)
 })
+
+describe('rerolls', () => {
+    it('reroll ones: multiplies probability by 7/6', () => {
+        // Without reroll: p = 3/6 = 1/2
+        // With reroll ones: p * 7/6 = 7/12
+        const result = stepProbability({
+            threshold: 4,
+            countsAs: 'success',
+            rerollOnes: true
+        })
+        expect(result).toBeCloseTo(7 / 12)
+    })
+
+    it('reroll all: p + (1-p)*p = p*(2-p)', () => {
+        // Without reroll: p = 3/6 = 1/2
+        // With reroll all: p*(2-p) = 1/2 * 3/2 = 3/4
+        const result = stepProbability({
+            threshold: 4,
+            countsAs: 'success',
+            rerollAll: true
+        })
+        expect(result).toBeCloseTo(3 / 4)
+    })
+
+    it('combines reroll ones and reroll all', () => {
+        // Without reroll: p = 3/6 = 1/2
+        // After reroll ones: p1 = 7/12
+        // After reroll all: p2 = p1*(2-p1) = 7/12 * 17/12 = 119/144
+        const result = stepProbability({
+            threshold: 4,
+            countsAs: 'success',
+            rerollOnes: true,
+            rerollAll: true
+        })
+        const p1 = 7 / 12
+        expect(result).toBeCloseTo(p1 * (2 - p1))
+    })
+
+    it('reroll ones has no effect when threshold is 7 (always fail)', () => {
+        const result = stepProbability({
+            threshold: 7,
+            countsAs: 'success',
+            rerollOnes: true
+        })
+        expect(result).toBeCloseTo(0)
+    })
+
+    it('reroll all has no effect when threshold is 1 (always succeed)', () => {
+        const result = stepProbability({
+            threshold: 1,
+            countsAs: 'success',
+            rerollAll: true
+        })
+        expect(result).toBeCloseTo(1)
+    })
+
+    it('reroll ones applies to resolveSequence', () => {
+        // 10 dice, threshold 4+, reroll ones
+        // p = 7/12, result = 10 * 7/12 = 35/6
+        const result = resolveSequence(10, [
+            { threshold: 4, countsAs: 'success', rerollOnes: true }
+        ])
+        expect(result).toBeCloseTo(35 / 6)
+    })
+
+    it('reroll all applies to resolveSequence', () => {
+        // 10 dice, threshold 4+, reroll all
+        // p = 3/4, result = 10 * 3/4 = 7.5
+        const result = resolveSequence(10, [
+            { threshold: 4, countsAs: 'success', rerollAll: true }
+        ])
+        expect(result).toBeCloseTo(7.5)
+    })
+
+    it('combines lethal hits, sustained hits, and reroll ones', () => {
+        // With lethal hits, sustained hits, and reroll ones:
+        // P(6) = 7/36 (natural 6s skip next step, plus rerolled 1s that become 6s)
+        // P(success with reroll) = 7/12
+        // P(other successes) = 7/12 - 7/36 = 21/36 - 7/36 = 14/36 = 7/18
+        // Extra dice from sustained: 1 * 7/36 = 7/36
+        // Total that roll next step: 7/18 + 7/36 = 14/36 + 7/36 = 21/36 = 7/12
+        // Next step (threshold 3+): p = 4/6 = 2/3
+        // Result: 10 * (7/36 + 7/12 * 2/3) = 10 * (7/36 + 14/36) = 10 * 21/36 = 210/36 = 35/6
+        const result = resolveSequence(10, [
+            { 
+                threshold: 4, 
+                countsAs: 'success', 
+                lethalOnSix: true,
+                extraOnSix: 1,
+                rerollOnes: true
+            },
+            { threshold: 3, countsAs: 'success' }
+        ])
+        expect(result).toBeCloseTo(35 / 6)
+    })
+
+    it('combines lethal hits, sustained hits, and reroll all', () => {
+        // With lethal hits, sustained hits, and reroll all:
+        // P(6) = 1/6 (skip next step)
+        // P(other successes) = (p - 1/6) + (1-p) * p = (1/2 - 1/6) + (1/2) * (1/2) = 1/3 + 1/4 = 7/12
+        // Extra dice from sustained: 1 * 1/6 = 1/6
+        // Total that roll next step: 7/12 + 1/6 = 7/12 + 2/12 = 9/12 = 3/4
+        // Next step (threshold 3+): p = 4/6 = 2/3
+        // Result: 10 * (1/6 + 3/4 * 2/3) = 10 * (1/6 + 1/2) = 10 * 4/6 = 40/6 = 20/3
+        const result = resolveSequence(10, [
+            { 
+                threshold: 4, 
+                countsAs: 'success', 
+                lethalOnSix: true,
+                extraOnSix: 1,
+                rerollAll: true
+            },
+            { threshold: 3, countsAs: 'success' }
+        ])
+        expect(result).toBeCloseTo(20 / 3)
+    })
+})

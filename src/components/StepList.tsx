@@ -17,6 +17,8 @@ type StepListProps = {
     onChange: (steps: Step[]) => void
     showExtraOnSix?: boolean
     showLethalOnSix?: boolean
+    showRerollOnes?: boolean
+    showRerollAll?: boolean
 }
 
 export function StepList({
@@ -31,12 +33,14 @@ export function StepList({
                              newStep = FALLBACK_STEP,
                              showExtraOnSix = false,
                              showLethalOnSix = false,
+                             showRerollOnes = false,
+                             showRerollAll = false,
                              onChange,
                          }: StepListProps) {
     const updateFirstStep = (patch: Partial<Step>) =>
         onChange(steps.map((s, i) => (i === 0 ? { ...s, ...patch } : s)))
 
-    const hasHeaderCheckboxes = showExtraOnSix || showLethalOnSix
+    const hasHeaderCheckboxes = showExtraOnSix || showLethalOnSix || showRerollOnes || showRerollAll
 
     return (
         <section className="step-list" aria-label={title}>
@@ -45,6 +49,30 @@ export function StepList({
                     {title && <h2>{title}</h2>}
                     {hasHeaderCheckboxes && (
                         <div className="step-list-header-checks">
+                            {showRerollOnes && (
+                                <label className="header-check">
+                                    <input
+                                        type="checkbox"
+                                        checked={steps[0]?.rerollOnes === true}
+                                        onChange={(e) =>
+                                            updateFirstStep({ rerollOnes: e.target.checked })
+                                        }
+                                    />
+                                    <span>Repetir 1s</span>
+                                </label>
+                            )}
+                            {showRerollAll && (
+                                <label className="header-check">
+                                    <input
+                                        type="checkbox"
+                                        checked={steps[0]?.rerollAll === true}
+                                        onChange={(e) =>
+                                            updateFirstStep({ rerollAll: e.target.checked })
+                                        }
+                                    />
+                                    <span>Repetir todo</span>
+                                </label>
+                            )}
                             {showExtraOnSix && (
                                 <label className="header-check">
                                     <input

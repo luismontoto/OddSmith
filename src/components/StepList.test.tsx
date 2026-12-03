@@ -96,3 +96,31 @@ it('offers lethal hits when enabled', () => {
 
     expect(screen.getByLabelText('Letales')).toBeInTheDocument()
 })
+it('offers reroll ones when enabled', () => {
+    render(
+        <StepList
+            steps={[
+                { threshold: 4, countsAs: 'success' },
+                { threshold: 4, countsAs: 'success' },
+            ]}
+            showRerollOnes
+            onChange={() => {}}
+        />,
+    )
+
+    expect(screen.getByLabelText('Repetir 1s')).toBeInTheDocument()
+})
+it('offers reroll all when enabled', () => {
+    render(
+        <StepList
+            steps={[
+                { threshold: 4, countsAs: 'success' },
+                { threshold: 4, countsAs: 'success' },
+            ]}
+            showRerollAll
+            onChange={() => {}}
+        />,
+    )
+
+    expect(screen.getByLabelText('Repetir todo')).toBeInTheDocument()
+})

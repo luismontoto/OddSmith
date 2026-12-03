@@ -5,4 +5,6 @@ export type Step = {
     countsAs: 'success' | 'failure'
     extraOnSix?: number
     lethalOnSix?: boolean
+    rerollOnes?: boolean
+    rerollAll?: boolean
 }

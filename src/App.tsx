@@ -61,6 +61,8 @@ function App() {
               editableCountsAs={false}
               showExtraOnSix
               showLethalOnSix
+              showRerollOnes
+              showRerollAll
               onChange={setAttackSteps}
           />
         <StepList
