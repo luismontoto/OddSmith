@@ -68,39 +68,82 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .step-list {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 18px;
   padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.9rem;
 }
 .step-list > button { align-self: flex-start; }
 
 .step-list-header {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.75rem;
   margin-bottom: 0.25rem;
 }
 .step-list-header h2 { margin: 0; }
 
-.step-list-header-checks {
+.step-item { 
+  display: flex; 
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.step-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.step-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.step-card-body {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.step-options {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 .header-check {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
   cursor: pointer;
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--text-h);
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text);
 }
 .header-check input[type='checkbox'] {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1rem !important;
+  height: 1rem;
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 2px solid var(--border);
+  background: var(--card);
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.header-check input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .step-item { display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; }
@@ -114,7 +157,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: var(--accent);
   font-weight: 700;
   font-size: 0.85rem;
-  margin-bottom: 0.25rem;
+  flex-shrink: 0;
 }
 .step-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 .remove { margin-left: auto; font-size: 0.85rem; }
@@ -130,9 +173,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .result span { font-weight: 600; }
 .result output { font-size: 2.25rem; font-weight: 700; color: var(--accent); }
 
-.step-name { font-weight: 600; color: var(--text-h); min-width: 4.5rem; margin-bottom: 0.3rem; }
+.step-name { font-weight: 600; color: var(--text-h); min-width: 4.5rem; }
 .chance {
-  margin-bottom: 0.3rem;
   padding: 0.1rem 0.6rem;
   border-radius: 999px;
   border: 1px solid var(--border);

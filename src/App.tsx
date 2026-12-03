@@ -59,10 +59,10 @@ function App() {
               maxSteps={2}
               labels={['Impactar', 'Herir']}
               editableCountsAs={false}
-              showExtraOnSix
-              showLethalOnSix
-              showRerollOnes
-              showRerollAll
+              stepOptions={[
+                  { showExtraOnSix: true, showLethalOnSix: true, showRerollOnes: true, showRerollAll: true },
+                  { showRerollOnes: true, showRerollAll: true },
+              ]}
               onChange={setAttackSteps}
           />
         <StepList

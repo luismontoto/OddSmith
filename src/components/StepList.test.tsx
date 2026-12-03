@@ -75,7 +75,8 @@ it('offers the extra-die option when enabled', () => {
                 { threshold: 4, countsAs: 'success' },
                 { threshold: 4, countsAs: 'success' },
             ]}
-            showExtraOnSix
+            labels={['Impactar', 'Herir']}
+            stepOptions={[{ showExtraOnSix: true }]}
             onChange={() => {}}
         />,
     )
@@ -89,7 +90,8 @@ it('offers lethal hits when enabled', () => {
                 { threshold: 4, countsAs: 'success' },
                 { threshold: 4, countsAs: 'success' },
             ]}
-            showLethalOnSix
+            labels={['Impactar', 'Herir']}
+            stepOptions={[{ showLethalOnSix: true }]}
             onChange={() => {}}
         />,
     )
@@ -103,7 +105,8 @@ it('offers reroll ones when enabled', () => {
                 { threshold: 4, countsAs: 'success' },
                 { threshold: 4, countsAs: 'success' },
             ]}
-            showRerollOnes
+            labels={['Impactar', 'Herir']}
+            stepOptions={[{ showRerollOnes: true }]}
             onChange={() => {}}
         />,
     )
@@ -117,10 +120,31 @@ it('offers reroll all when enabled', () => {
                 { threshold: 4, countsAs: 'success' },
                 { threshold: 4, countsAs: 'success' },
             ]}
-            showRerollAll
+            labels={['Impactar', 'Herir']}
+            stepOptions={[{ showRerollAll: true }]}
             onChange={() => {}}
         />,
     )
 
     expect(screen.getByLabelText('Repetir todo')).toBeInTheDocument()
+})
+it('offers options for different steps independently', () => {
+    render(
+        <StepList
+            steps={[
+                { threshold: 4, countsAs: 'success' },
+                { threshold: 4, countsAs: 'success' },
+            ]}
+            labels={['Impactar', 'Herir']}
+            stepOptions={[
+                { showRerollOnes: true, showRerollAll: true },
+                { showRerollOnes: true, showRerollAll: true },
+            ]}
+            onChange={() => {}}
+        />,
+    )
+
+    // Should have 2 checkboxes for each option (one per step)
+    expect(screen.getAllByLabelText('Repetir 1s')).toHaveLength(2)
+    expect(screen.getAllByLabelText('Repetir todo')).toHaveLength(2)
 })
