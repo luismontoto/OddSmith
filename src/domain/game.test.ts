@@ -35,6 +35,12 @@ describe('resolveSequence', () => {
         ])
         expect(result).toBeCloseTo(0)
     })
+    it('ignores extraOnSix on a failure step', () => {
+        const result = resolveSequence(12, [
+            { threshold: 5, countsAs: 'failure', extraOnSix: 1 }
+        ])
+        expect(result).toBeCloseTo(8)
+    })
 })
 
 describe('resolveAttack', () => {
