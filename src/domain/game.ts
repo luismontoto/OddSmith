@@ -2,13 +2,13 @@ import type { Step } from './types'
 import { successProbability } from './probability'
 
 
-const applyStep: Record<Step['countsAs'], (p: number) => number> = {
-    success: (p) => p,
+const applyStep: Record<Step['countsAs'], (p: number, step: Step) => number> = {
+    success: (p, step) => p + (step.extraOnSix ?? 0) / 6,
     failure: (p) => 1 - p,
 }
 
 export function stepProbability(step: Step): number {
-    return applyStep[step.countsAs](successProbability(step.threshold));
+    return applyStep[step.countsAs](successProbability(step.threshold), step);
 }
 
 export function resolveSequence(initialCount: number, steps: Step[]): number {
