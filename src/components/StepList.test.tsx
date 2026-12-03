@@ -68,3 +68,17 @@ it('removes the step whose "Quitar" button is clicked', async () => {
 
     expect(onChange).toHaveBeenCalledWith([{ threshold: 3, countsAs: 'success' }])
 })
+it('offers the extra-die option only on the steps it is allowed for', () => {
+    render(
+        <StepList
+            steps={[
+                { threshold: 4, countsAs: 'success' },
+                { threshold: 4, countsAs: 'success' },
+            ]}
+            extraOnSixSteps={[0]}
+            onChange={() => {}}
+        />,
+    )
+
+    expect(screen.getAllByLabelText('Los 6 generan un dado extra')).toHaveLength(1)
+})
