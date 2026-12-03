@@ -76,7 +76,7 @@ export function StepRow({
                           onChange({ ...step, extraOnSix: e.target.checked ? 1 : 0 })
                       }
                   />
-                  <label htmlFor={extraOnSixId}>Los 6 generan un dado extra</label>
+                  <label htmlFor={extraOnSixId}>Sostenidos</label>
               </div>
           )}
       </div>
