@@ -12,19 +12,22 @@ const COUNTS_AS_LABELS: Record<Step['countsAs'], string> = {
 const thresholdLabel = (t: Threshold) => (t === 7 ? '7 (nunca)' : `${t}+`)
 
 type StepRowProps = {
-  step: Step
-  onChange: (step: Step) => void
-  hideCountsAs?: boolean
+    step: Step
+    onChange: (step: Step) => void
+    hideCountsAs?: boolean
+    allowExtraOnSix?: boolean
 }
 
 export function StepRow({
-                          step,
-                          onChange,
-                          hideCountsAs = false,
+                            step,
+                            onChange,
+                            hideCountsAs = false,
+                            allowExtraOnSix = false,
                         }: StepRowProps) {
-  const id = useId()
-  const thresholdId = `${id}-threshold`
-  const countsAsId = `${id}-counts-as`
+    const id = useId()
+    const thresholdId = `${id}-threshold`
+    const countsAsId = `${id}-counts-as`
+    const extraOnSixId = `${id}-extra-on-six`
 
   return (
       <div className="step-row">
@@ -63,6 +66,19 @@ export function StepRow({
               </select>
             </div>
         )}
+          {allowExtraOnSix && (
+              <div className="field checkbox">
+                  <input
+                      id={extraOnSixId}
+                      type="checkbox"
+                      checked={(step.extraOnSix ?? 0) > 0}
+                      onChange={(e) =>
+                          onChange({ ...step, extraOnSix: e.target.checked ? 1 : 0 })
+                      }
+                  />
+                  <label htmlFor={extraOnSixId}>Los 6 generan un dado extra</label>
+              </div>
+          )}
       </div>
   )
 }
