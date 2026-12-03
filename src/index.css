@@ -112,3 +112,17 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
 }
+.field.checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+.field.checkbox label {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+input[type='checkbox'] {
+  width: auto;
+  padding: 0;
+  accent-color: var(--accent);
+}
