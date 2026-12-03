@@ -52,15 +52,16 @@ function App() {
           </div>
         </div>
 
-        <StepList
-            title="Atacante"
-            steps={attackSteps}
-            minSteps={2}
-            maxSteps={2}
-            labels={['Impactar', 'Herir']}
-            editableCountsAs={false}
-            onChange={setAttackSteps}
-        />
+          <StepList
+              title="Atacante"
+              steps={attackSteps}
+              minSteps={2}
+              maxSteps={2}
+              labels={['Impactar', 'Herir']}
+              editableCountsAs={false}
+              extraOnSixSteps={[0]}
+              onChange={setAttackSteps}
+          />
         <StepList
             title="Defensor"
             steps={defenceSteps}
