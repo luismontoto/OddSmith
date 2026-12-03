@@ -7,6 +7,7 @@ const FALLBACK_STEP: Step = { threshold: 4, countsAs: 'success' }
 type StepOptions = {
     showExtraOnSix?: boolean
     showLethalOnSix?: boolean
+    showDevastating?: boolean
     showRerollOnes?: boolean
     showRerollAll?: boolean
 }
@@ -122,6 +123,18 @@ export function StepList({
                                                 }
                                             />
                                             <span>Letales</span>
+                                        </label>
+                                    )}
+                                    {opts.showDevastating && (
+                                        <label className="header-check">
+                                            <input
+                                                type="checkbox"
+                                                checked={step.devastating === true}
+                                                onChange={(e) =>
+                                                    updateStep(index, { devastating: e.target.checked })
+                                                }
+                                            />
+                                            <span>Devastadora</span>
                                         </label>
                                     )}
                                 </div>

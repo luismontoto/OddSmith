@@ -94,6 +94,58 @@ export function resolveAttack(
     damage: number,
     postDamageSteps: Step[]
 ): number {
+    // Check if Wound (step 1) has devastating wounds
+    const hitStep = preDamageSteps[0];
+    const woundStep = preDamageSteps[1];
+    const saveStep = preDamageSteps[2];
+    const hasDevastating = woundStep?.devastating === true && woundStep.countsAs === 'success';
+    
+    if (hasDevastating && saveStep) {
+        // Devastating wounds: criticals skip save
+        const criticalValue = woundStep.criticalValue ?? 6;
+        const pWound = successProbability(woundStep.threshold);
+        const pCritical = criticalValue >= woundStep.threshold ? (7 - criticalValue) / 6 : 0;
+        
+        // Resolve Hit step
+        const hitCount = resolveSequence(initialCount, [hitStep]);
+        
+        // Apply rerolls to wound probability
+        let pWoundWithRerolls = pWound;
+        if (woundStep.rerollOnes && pWound > 0 && pWound < 1) {
+            pWoundWithRerolls = pWound * 7 / 6;
+        }
+        if (woundStep.rerollAll && pWoundWithRerolls > 0 && pWoundWithRerolls < 1) {
+            pWoundWithRerolls = pWoundWithRerolls + (1 - pWoundWithRerolls) * pWoundWithRerolls;
+        }
+        
+        // Criticals with rerolls
+        let pCriticalWithRerolls = pCritical;
+        if (woundStep.rerollOnes && pCritical > 0) {
+            pCriticalWithRerolls = pCritical * 7 / 6;
+        }
+        
+        const wounds = hitCount * pWoundWithRerolls;
+        const criticalWounds = hitCount * pCriticalWithRerolls;
+        const nonCriticalWounds = wounds - criticalWounds;
+        
+        // Non-criticals go through save
+        const saveFailProbability = saveStep.countsAs === 'failure' 
+            ? 1 - successProbability(saveStep.threshold)
+            : successProbability(saveStep.threshold);
+        const woundsAfterSave = nonCriticalWounds * saveFailProbability;
+        
+        // Criticals + survived wounds deal damage
+        const totalWounds = criticalWounds + woundsAfterSave;
+        const damagePoints = totalWounds * damage;
+        
+        // Go through FNP if present
+        if (postDamageSteps.length > 0) {
+            return resolveSequence(damagePoints, postDamageSteps);
+        }
+        return damagePoints;
+    }
+    
+    // Normal flow
     const notSaved = resolveSequence(initialCount, preDamageSteps);
     const damagePoints = notSaved * damage;
     return resolveSequence(damagePoints, postDamageSteps);

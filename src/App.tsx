@@ -67,7 +67,7 @@ function App() {
               }}
               stepOptions={[
                   { showExtraOnSix: true, showLethalOnSix: true, showRerollOnes: true, showRerollAll: true },
-                  { showRerollOnes: true, showRerollAll: true },
+                  { showRerollOnes: true, showRerollAll: true, showDevastating: true },
               ]}
               onChange={setAttackSteps}
           />
