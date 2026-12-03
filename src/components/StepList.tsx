@@ -23,6 +23,8 @@ type StepListProps = {
     newStep?: Step
     onChange: (steps: Step[]) => void
     stepOptions?: StepOptions[]
+    criticalValue?: number
+    onCriticalValueChange?: (value: number) => void
 }
 
 export function StepList({
@@ -36,6 +38,8 @@ export function StepList({
                              editableCountsAs = true,
                              newStep = FALLBACK_STEP,
                              stepOptions = [],
+                             criticalValue = 6,
+                             onCriticalValueChange,
                              onChange,
                          }: StepListProps) {
     const updateStep = (index: number, patch: Partial<Step>) =>
@@ -43,7 +47,24 @@ export function StepList({
 
     return (
         <section className="step-list" aria-label={title}>
-            {title && <h2>{title}</h2>}
+            {title && (
+                <div className="step-list-title-row">
+                    <h2>{title}</h2>
+                    {onCriticalValueChange && (
+                        <select
+                            className="critical-value-select"
+                            value={criticalValue}
+                            onChange={(e) => onCriticalValueChange(Number(e.target.value))}
+                        >
+                            <option value={2}>Crítico en 2+</option>
+                            <option value={3}>Crítico en 3+</option>
+                            <option value={4}>Crítico en 4+</option>
+                            <option value={5}>Crítico en 5+</option>
+                            <option value={6}>Crítico en 6+</option>
+                        </select>
+                    )}
+                </div>
+            )}
             {steps.map((step, index) => {
                 const opts = stepOptions[index]
                 const hasOptions = opts && (opts.showExtraOnSix || opts.showLethalOnSix || opts.showRerollOnes || opts.showRerollAll)

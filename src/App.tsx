@@ -4,8 +4,8 @@ import { resolveAttack } from './domain/game'
 import type { Step } from './domain/types'
 
 const INITIAL_ATTACK: Step[] = [
-  { threshold: 4, countsAs: 'success' }, // impactar
-  { threshold: 4, countsAs: 'success' }, // herir
+  { threshold: 4, countsAs: 'success', criticalValue: 6 }, // impactar
+  { threshold: 4, countsAs: 'success', criticalValue: 6 }, // herir
 ]
 
 const INITIAL_DEFENCE: Step[] = [
@@ -21,6 +21,7 @@ function App() {
   const [attackSteps, setAttackSteps] = useState<Step[]>(INITIAL_ATTACK)
   // Paso 3 (salvación, siempre) y, opcionalmente, paso 4 (FNP).
   const [defenceSteps, setDefenceSteps] = useState<Step[]>(INITIAL_DEFENCE)
+  const [criticalValue, setCriticalValue] = useState(6)
 
   const [save, ...fnp] = defenceSteps
   const result = resolveAttack(attacks, [...attackSteps, save], damage, fnp)
@@ -59,6 +60,11 @@ function App() {
               maxSteps={2}
               labels={['Impactar', 'Herir']}
               editableCountsAs={false}
+              criticalValue={criticalValue}
+              onCriticalValueChange={(value) => {
+                  setCriticalValue(value)
+                  setAttackSteps(attackSteps.map(s => ({ ...s, criticalValue: value })))
+              }}
               stepOptions={[
                   { showExtraOnSix: true, showLethalOnSix: true, showRerollOnes: true, showRerollAll: true },
                   { showRerollOnes: true, showRerollAll: true },

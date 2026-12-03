@@ -248,4 +248,41 @@ describe('rerolls', () => {
         ])
         expect(result).toBeCloseTo(20 / 3)
     })
+
+    it('respects criticalValue for lethal and sustained hits', () => {
+        // With criticalValue = 5 and threshold 4+:
+        // P(critical) = P(5 or 6) = 2/6 = 1/3
+        // P(other successes) = P(4) = 1/6
+        // Lethal pair factor: 1/3 + 1/6 * stepProbability(next)
+        // Next step (threshold 3+): p = 2/3
+        // Result: 10 * (1/3 + 1/6 * 2/3) = 10 * (1/3 + 1/9) = 10 * 4/9 = 40/9
+        const result = resolveSequence(10, [
+            { 
+                threshold: 4, 
+                countsAs: 'success', 
+                lethalOnSix: true,
+                criticalValue: 5
+            },
+            { threshold: 3, countsAs: 'success' }
+        ])
+        expect(result).toBeCloseTo(40 / 9)
+    })
+
+    it('criticalValue has no lethal effect when below threshold', () => {
+        // With criticalValue = 3 and threshold 4+:
+        // criticalValue < threshold, so no criticals count, no lethal hits
+        // P(success) = 1/2 (no criticals, no lethals)
+        // Next step (threshold 3+): p = 2/3
+        // Result: 10 * 1/2 * 2/3 = 10/3
+        const result = resolveSequence(10, [
+            { 
+                threshold: 4, 
+                countsAs: 'success', 
+                lethalOnSix: true,
+                criticalValue: 3
+            },
+            { threshold: 3, countsAs: 'success' }
+        ])
+        expect(result).toBeCloseTo(10 / 3)
+    })
 })

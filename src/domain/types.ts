@@ -7,4 +7,5 @@ export type Step = {
     lethalOnSix?: boolean
     rerollOnes?: boolean
     rerollAll?: boolean
+    criticalValue?: number
 }

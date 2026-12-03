@@ -76,6 +76,26 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .step-list > button { align-self: flex-start; }
 
+.step-list-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.step-list-title-row h2 { margin: 0; }
+
+.critical-value-select {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  cursor: pointer;
+}
+.critical-value-select:hover {
+  border-color: var(--accent);
+}
+
 .step-list-header {
   display: flex;
   flex-direction: column;

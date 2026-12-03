@@ -13,8 +13,11 @@ const applyStep: Record<Step['countsAs'], (p: number, step: Step) => number> = {
         if (step.rerollAll && result > 0 && result < 1) {
             result = result + (1 - result) * result
         }
-        // Extra dice from sustained hits (6s generate extra dice)
-        return result + (result > 0 ? (step.extraOnSix ?? 0) / 6 : 0)
+        // Extra dice from sustained hits (critical value generates extra dice)
+        // Critical only counts if it's also a success (criticalValue >= threshold)
+        const criticalValue = step.criticalValue ?? 6
+        const pCritical = criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0
+        return result + (result > 0 ? (step.extraOnSix ?? 0) * pCritical : 0)
     },
     failure: (p) => 1 - p,
 }
@@ -27,19 +30,22 @@ export function stepProbability(step: Step): number {
 // The other hits, plus any extra dice from sustained hits, still roll it.
 function lethalPairFactor(step: Step, next: Step): number {
     const p = successProbability(step.threshold);
+    const criticalValue = step.criticalValue ?? 6;
+    // Critical only counts if it's also a success (criticalValue >= threshold)
+    const pCritical = criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0;
     
     // Calculate probabilities accounting for rerolls
     let sixes: number;
     let otherHits: number;
     
     if (step.rerollOnes && p > 0 && p < 1) {
-        // With reroll ones: P(6) = 1/6 + 1/6 * 1/6 = 7/36
-        sixes = 7 / 36;
+        // With reroll ones: P(critical) = pCritical + 1/6 * pCritical = pCritical * 7/6
+        sixes = pCritical * 7 / 6;
         // P(success with reroll) = p * 7/6
         const pWithReroll = p * 7 / 6;
         otherHits = pWithReroll - sixes;
     } else {
-        sixes = p > 0 ? 1 / 6 : 0;
+        sixes = pCritical;
         otherHits = p - sixes;
     }
     
@@ -57,7 +63,12 @@ function lethalPairFactor(step: Step, next: Step): number {
 }
 
 function hasLethalNext(step: Step, next: Step | undefined): next is Step {
-    return step.countsAs === 'success' && step.lethalOnSix === true && next !== undefined;
+    if (step.countsAs !== 'success' || step.lethalOnSix !== true || next === undefined) {
+        return false
+    }
+    // Lethal only counts if criticalValue is also a success (criticalValue >= threshold)
+    const criticalValue = step.criticalValue ?? 6
+    return criticalValue >= step.threshold
 }
 
 export function resolveSequence(initialCount: number, steps: Step[]): number {
