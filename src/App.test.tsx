@@ -21,3 +21,12 @@ it('derives the result from the steps, with an optional FNP as step 4', async ()
       screen.queryByRole('button', { name: 'Añadir FNP' }),
   ).not.toBeInTheDocument()
 })
+it('raises the result when natural 6s on the hit roll generate an extra die', async () => {
+  render(<App />)
+
+  expect(screen.getByRole('status')).toHaveTextContent('2.50')
+
+  await userEvent.click(screen.getByLabelText('Los 6 generan un dado extra'))
+
+  expect(screen.getByRole('status')).toHaveTextContent('3.33')
+})
