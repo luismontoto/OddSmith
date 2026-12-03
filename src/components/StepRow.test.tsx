@@ -40,3 +40,21 @@ it('shows the threshold of the step', () => {
 
     expect(screen.getByLabelText('Umbral')).toHaveValue('4')
 })
+it('lets the user turn on an extra die for each natural 6', async () => {
+    const onChange = vi.fn()
+    render(
+        <StepRow
+            step={{ threshold: 4, countsAs: 'success' }}
+            onChange={onChange}
+            allowExtraOnSix
+        />,
+    )
+
+    await userEvent.click(screen.getByLabelText('Los 6 generan un dado extra'))
+
+    expect(onChange).toHaveBeenCalledWith({
+        threshold: 4,
+        countsAs: 'success',
+        extraOnSix: 1,
+    })
+})
