@@ -3,7 +3,7 @@ import { successProbability } from './probability'
 
 
 const applyStep: Record<Step['countsAs'], (p: number, step: Step) => number> = {
-    success: (p, step) => p + (step.extraOnSix ?? 0) / 6,
+    success: (p, step) => p + (p > 0 ? (step.extraOnSix ?? 0) / 6 : 0),
     failure: (p) => 1 - p,
 }
 
