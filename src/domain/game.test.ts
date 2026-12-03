@@ -23,6 +23,12 @@ describe('resolveSequence', () => {
         ])
         expect(result).toBeCloseTo(6.6666)
     })
+    it('adds an extra die for each natural 6 on a success step', () => {
+        const result = resolveSequence(10, [
+            { threshold: 4, countsAs: 'success', extraOnSix: 1 }
+        ])
+        expect(result).toBeCloseTo(20 / 3)
+    })
 })
 
 describe('resolveAttack', () => {
