@@ -15,6 +15,7 @@ type StepListProps = {
     editableCountsAs?: boolean
     newStep?: Step
     onChange: (steps: Step[]) => void
+    extraOnSixSteps?: number[]
 }
 
 export function StepList({
@@ -27,6 +28,7 @@ export function StepList({
                              addLabel = 'Añadir paso',
                              editableCountsAs = true,
                              newStep = FALLBACK_STEP,
+                             extraOnSixSteps = [],
                              onChange,
                          }: StepListProps) {
     return (
@@ -39,6 +41,7 @@ export function StepList({
                     <StepRow
                         step={step}
                         hideCountsAs={!editableCountsAs || index < minSteps}
+                        allowExtraOnSix={extraOnSixSteps.includes(index)}
                         onChange={(updated) =>
                             onChange(steps.map((s, i) => (i === index ? updated : s)))
                         }
