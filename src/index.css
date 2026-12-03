@@ -78,8 +78,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
 .step-list-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 0.5rem;
   margin-bottom: 0.25rem;
 }
 .step-list-header h2 { margin: 0; }
@@ -87,6 +87,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .step-list-header-checks {
   display: flex;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 .header-check {
   display: flex;
