@@ -59,7 +59,8 @@ function App() {
               maxSteps={2}
               labels={['Impactar', 'Herir']}
               editableCountsAs={false}
-              extraOnSixSteps={[0]}
+              showExtraOnSix
+              showLethalOnSix
               onChange={setAttackSteps}
           />
         <StepList

@@ -68,17 +68,31 @@ it('removes the step whose "Quitar" button is clicked', async () => {
 
     expect(onChange).toHaveBeenCalledWith([{ threshold: 3, countsAs: 'success' }])
 })
-it('offers the extra-die option only on the steps it is allowed for', () => {
+it('offers the extra-die option when enabled', () => {
     render(
         <StepList
             steps={[
                 { threshold: 4, countsAs: 'success' },
                 { threshold: 4, countsAs: 'success' },
             ]}
-            extraOnSixSteps={[0]}
+            showExtraOnSix
             onChange={() => {}}
         />,
     )
 
-    expect(screen.getAllByLabelText('Los 6 generan un dado extra')).toHaveLength(1)
+    expect(screen.getByLabelText('Sostenidos')).toBeInTheDocument()
+})
+it('offers lethal hits when enabled', () => {
+    render(
+        <StepList
+            steps={[
+                { threshold: 4, countsAs: 'success' },
+                { threshold: 4, countsAs: 'success' },
+            ]}
+            showLethalOnSix
+            onChange={() => {}}
+        />,
+    )
+
+    expect(screen.getByLabelText('Letales')).toBeInTheDocument()
 })

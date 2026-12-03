@@ -4,4 +4,5 @@ export type Step = {
     threshold: Threshold
     countsAs: 'success' | 'failure'
     extraOnSix?: number
+    lethalOnSix?: boolean
 }

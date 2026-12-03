@@ -15,19 +15,16 @@ type StepRowProps = {
     step: Step
     onChange: (step: Step) => void
     hideCountsAs?: boolean
-    allowExtraOnSix?: boolean
 }
 
 export function StepRow({
                             step,
                             onChange,
                             hideCountsAs = false,
-                            allowExtraOnSix = false,
                         }: StepRowProps) {
     const id = useId()
     const thresholdId = `${id}-threshold`
     const countsAsId = `${id}-counts-as`
-    const extraOnSixId = `${id}-extra-on-six`
 
   return (
       <div className="step-row">
@@ -66,19 +63,6 @@ export function StepRow({
               </select>
             </div>
         )}
-          {allowExtraOnSix && (
-              <div className="field checkbox">
-                  <input
-                      id={extraOnSixId}
-                      type="checkbox"
-                      checked={(step.extraOnSix ?? 0) > 0}
-                      onChange={(e) =>
-                          onChange({ ...step, extraOnSix: e.target.checked ? 1 : 0 })
-                      }
-                  />
-                  <label htmlFor={extraOnSixId}>Sostenidos</label>
-              </div>
-          )}
       </div>
   )
 }

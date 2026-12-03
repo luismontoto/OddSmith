@@ -85,3 +85,50 @@ describe('stepProbability', () => {
         expect(stepProbability({ threshold: 5, countsAs: 'failure' })).toBeCloseTo(4 / 6)
     })
 })
+it('lets natural 6s skip the next step (lethal hits)', () => {
+    const result = resolveSequence(10, [
+        { threshold: 4, countsAs: 'success', lethalOnSix: true },
+        { threshold: 3, countsAs: 'success' }
+    ])
+    expect(result).toBeCloseTo(35 / 9)
+})
+
+it('has nothing to skip when lethal hits are the last step', () => {
+    const result = resolveSequence(10, [
+        { threshold: 4, countsAs: 'success', lethalOnSix: true }
+    ])
+    expect(result).toBeCloseTo(5)
+})
+
+it('gives no lethal hits when a 6 is not a success (threshold 7)', () => {
+    const result = resolveSequence(10, [
+        { threshold: 7, countsAs: 'success', lethalOnSix: true },
+        { threshold: 4, countsAs: 'success' }
+    ])
+    expect(result).toBeCloseTo(0)
+})
+
+it('combines lethal and sustained hits: extra dice still roll the next step', () => {
+    const result = resolveSequence(6, [
+        { threshold: 2, countsAs: 'success', extraOnSix: 1, lethalOnSix: true },
+        { threshold: 4, countsAs: 'success' }
+    ])
+    expect(result).toBeCloseTo(3.5)
+})
+
+it('carries on with the steps after the skipped one', () => {
+    const result = resolveSequence(10, [
+        { threshold: 4, countsAs: 'success', lethalOnSix: true },
+        { threshold: 3, countsAs: 'success' },
+        { threshold: 5, countsAs: 'failure' }
+    ])
+    expect(result).toBeCloseTo(70 / 27)
+})
+
+it('ignores lethalOnSix on a failure step', () => {
+    const result = resolveSequence(12, [
+        { threshold: 5, countsAs: 'failure', lethalOnSix: true },
+        { threshold: 4, countsAs: 'success' }
+    ])
+    expect(result).toBeCloseTo(4)
+})

@@ -15,7 +15,8 @@ type StepListProps = {
     editableCountsAs?: boolean
     newStep?: Step
     onChange: (steps: Step[]) => void
-    extraOnSixSteps?: number[]
+    showExtraOnSix?: boolean
+    showLethalOnSix?: boolean
 }
 
 export function StepList({
@@ -28,12 +29,50 @@ export function StepList({
                              addLabel = 'Añadir paso',
                              editableCountsAs = true,
                              newStep = FALLBACK_STEP,
-                             extraOnSixSteps = [],
+                             showExtraOnSix = false,
+                             showLethalOnSix = false,
                              onChange,
                          }: StepListProps) {
+    const updateFirstStep = (patch: Partial<Step>) =>
+        onChange(steps.map((s, i) => (i === 0 ? { ...s, ...patch } : s)))
+
+    const hasHeaderCheckboxes = showExtraOnSix || showLethalOnSix
+
     return (
         <section className="step-list" aria-label={title}>
-            {title && <h2>{title}</h2>}
+            {(title || hasHeaderCheckboxes) && (
+                <div className="step-list-header">
+                    {title && <h2>{title}</h2>}
+                    {hasHeaderCheckboxes && (
+                        <div className="step-list-header-checks">
+                            {showExtraOnSix && (
+                                <label className="header-check">
+                                    <input
+                                        type="checkbox"
+                                        checked={(steps[0]?.extraOnSix ?? 0) > 0}
+                                        onChange={(e) =>
+                                            updateFirstStep({ extraOnSix: e.target.checked ? 1 : 0 })
+                                        }
+                                    />
+                                    <span>Sostenidos</span>
+                                </label>
+                            )}
+                            {showLethalOnSix && (
+                                <label className="header-check">
+                                    <input
+                                        type="checkbox"
+                                        checked={steps[0]?.lethalOnSix === true}
+                                        onChange={(e) =>
+                                            updateFirstStep({ lethalOnSix: e.target.checked })
+                                        }
+                                    />
+                                    <span>Letales</span>
+                                </label>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
             {steps.map((step, index) => (
                 <div className="step-item" key={index}>
                     <span className="step-number">{firstNumber + index}</span>
@@ -41,7 +80,6 @@ export function StepList({
                     <StepRow
                         step={step}
                         hideCountsAs={!editableCountsAs || index < minSteps}
-                        allowExtraOnSix={extraOnSixSteps.includes(index)}
                         onChange={(updated) =>
                             onChange(steps.map((s, i) => (i === index ? updated : s)))
                         }
