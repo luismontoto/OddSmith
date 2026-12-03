@@ -29,6 +29,12 @@ describe('resolveSequence', () => {
         ])
         expect(result).toBeCloseTo(20 / 3)
     })
+    it('adds no extra die when a 6 is not a success (threshold 7)', () => {
+        const result = resolveSequence(10, [
+            { threshold: 7, countsAs: 'success', extraOnSix: 1 }
+        ])
+        expect(result).toBeCloseTo(0)
+    })
 })
 
 describe('resolveAttack', () => {
