@@ -61,7 +61,7 @@ function App() {
   const W = Number(woundsPerModel)
   const showModelsKilled = W > 0
   const modelsKilled = showModelsKilled
-      ? computeModelsKilled(expectedUnsaves, damage, pFailFNP, W)
+      ? computeModelsKilled(expectedUnsaves, damage.num, pFailFNP, W)
       : 0
   const N = Number(modelCount) || 0
 
