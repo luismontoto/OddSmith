@@ -46,7 +46,7 @@ function App() {
         <main>
           <h1>OddSmith</h1>
 
-          <div className="inputs">
+          <div className="inputs-card">
             <div className="field">
               <label htmlFor="attacks">Ataques</label>
               <input
@@ -91,57 +91,80 @@ function App() {
             </div>
           </div>
 
-            <StepList
-                title="Atacante"
-                steps={attackSteps}
-                minSteps={2}
-                maxSteps={2}
-                labels={['Impactar', 'Herir']}
-                editableCountsAs={false}
-                criticalValue={criticalValue}
-                onCriticalValueChange={(value) => {
-                    setCriticalValue(value)
-                    setAttackSteps(attackSteps.map(s => ({ ...s, criticalValue: value })))
+          <h2>
+            Atacante
+            {' '}
+            <select
+                className="critical-value-select"
+                value={criticalValue}
+                onChange={(e) => {
+                  const value = Number(e.target.value)
+                  setCriticalValue(value)
+                  setAttackSteps(attackSteps.map(s => ({ ...s, criticalValue: value })))
                 }}
-                stepOptions={[
-                    { showExtraOnSix: true, showLethalOnSix: true, showRerollOnes: true, showRerollAll: true },
-                    { showRerollOnes: true, showRerollAll: true, showDevastating: true },
-                ]}
-                onChange={setAttackSteps}
-            />
+            >
+              <option value={2}>Crítico en 2+</option>
+              <option value={3}>Crítico en 3+</option>
+              <option value={4}>Crítico en 4+</option>
+              <option value={5}>Crítico en 5+</option>
+              <option value={6}>Crítico en 6+</option>
+            </select>
+          </h2>
+
           <StepList
-              title="Defensor"
-              steps={defenceSteps}
-              minSteps={1}
+              steps={attackSteps}
+              minSteps={2}
               maxSteps={2}
-              labels={['Salvación', 'FNP']}
-              firstNumber={3}
-              addLabel="Añadir FNP"
-              editableCountsAs={false}
-              newStep={NEW_FNP}
-              onChange={setDefenceSteps}
+              labels={['Impactar', 'Herir']}
+              firstNumber={1}
+              stepOptions={[
+                { showExtraOnSix: true, showLethalOnSix: true, showRerollOnes: true, showRerollAll: true },
+                { showRerollOnes: true, showRerollAll: true, showDevastating: true },
+              ]}
+              onChange={setAttackSteps}
           />
+
+          <h2>Defensor</h2>
+
+          <section aria-label="Defensor">
+            <StepList
+                steps={defenceSteps}
+                minSteps={1}
+                maxSteps={2}
+                labels={['Salvación', 'FNP']}
+                firstNumber={3}
+                addLabel="Añadir FNP"
+                newStep={NEW_FNP}
+                onChange={setDefenceSteps}
+            />
+          </section>
         </main>
 
         <aside className="results-panel">
-          <div className="result-card">
-            <div className="result-item">
-              <span>Daño que pasa</span>
-              <output role="status">{formatEs(damagePassing)}</output>
+          <div className="result-primary">
+            <p className="result-label">Miniaturas muertas</p>
+            <div className="result-value" aria-label="Miniaturas muertas">
+              {showModelsKilled && N > 0 ? (
+                <>
+                  {formatEs(modelsKilled)}
+                  <span className="result-total"> / {N}</span>
+                </>
+              ) : (
+                <span style={{ fontSize: '0.4em', color: 'var(--text)' }}>—</span>
+              )}
             </div>
-            {showModelsKilled && N > 0 && (
-            <div className="result-item">
-              <span>Miniaturas muertas</span>
-              <output>
-                {formatEs(modelsKilled)} / {N}
-                {modelsKilled > N && (
-                  <span className="overkill">
-                    Overkill: +{formatEs(modelsKilled - N)}
-                  </span>
-                )}
-              </output>
-            </div>
+            {showModelsKilled && N > 0 && modelsKilled > N && (
+              <span className="overkill-badge">
+                Overkill: +{formatEs(modelsKilled - N)}
+              </span>
             )}
+          </div>
+
+          <div className="result-separator" />
+
+          <div className="result-secondary">
+            <p className="result-label">Daño que pasa</p>
+            <output className="result-value" role="status">{formatEs(damagePassing)}</output>
           </div>
         </aside>
       </div>

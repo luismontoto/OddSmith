@@ -1,6 +1,6 @@
+import { useId } from 'react'
 import { stepProbability } from '../domain/game'
 import type { Step } from '../domain/types'
-import { StepRow } from './StepRow'
 
 const FALLBACK_STEP: Step = { threshold: 4, countsAs: 'success' }
 
@@ -13,72 +13,52 @@ type StepOptions = {
 }
 
 type StepListProps = {
-    title?: string
     steps: Step[]
     minSteps?: number
     maxSteps?: number
     labels?: string[]
     firstNumber?: number
     addLabel?: string
-    editableCountsAs?: boolean
     newStep?: Step
     onChange: (steps: Step[]) => void
     stepOptions?: StepOptions[]
-    criticalValue?: number
-    onCriticalValueChange?: (value: number) => void
 }
 
 function formatPercentage(step: Step): string {
     const p = stepProbability(step)
     const pct = Math.round(p * 100)
     if (step.countsAs === 'success') {
-        return `Éxito: ${pct} %`
+        return `Éxito ${pct} %`
     }
     // failure
     if (step.threshold === 7) {
-        return '100 % pasa'
+        return 'Pasa 100 %'
     }
-    return `${pct} % pasa`
+    return `Pasa ${pct} %`
 }
 
+const THRESHOLDS = [1, 2, 3, 4, 5, 6, 7] as const
+type Threshold = typeof THRESHOLDS[number]
+const thresholdLabel = (t: number) => (t === 7 ? 'Sin salvación' : `${t}+`)
+
 export function StepList({
-                              title,
-                              steps,
-                              minSteps = 0,
-                              maxSteps = Infinity,
-                              labels = [],
-                              firstNumber = 1,
-                              addLabel = 'Añadir paso',
-                              editableCountsAs = true,
-                              newStep = FALLBACK_STEP,
-                              stepOptions = [],
-                              criticalValue = 6,
-                              onCriticalValueChange,
-                              onChange,
-                          }: StepListProps) {
+    steps,
+    minSteps = 0,
+    maxSteps = Infinity,
+    labels = [],
+    firstNumber = 1,
+    addLabel = 'Añadir paso',
+    newStep = FALLBACK_STEP,
+    stepOptions = [],
+    onChange,
+}: StepListProps) {
     const updateStep = (index: number, patch: Partial<Step>) =>
-        onChange(steps.map((s, i) => (i === index ? { ...s, ...patch } : s)))
+        onChange(steps.map((s, i) => (i === index ? { ...s, ...patch } : s)) as Step[])
+
+    const uniqueId = useId()
 
     return (
-        <section className="step-list" aria-label={title}>
-            {title && (
-                <div className="step-list-title-row">
-                    <h2>{title}</h2>
-                    {onCriticalValueChange && (
-                        <select
-                            className="critical-value-select"
-                            value={criticalValue}
-                            onChange={(e) => onCriticalValueChange(Number(e.target.value))}
-                        >
-                            <option value={2}>Crítico en 2+</option>
-                            <option value={3}>Crítico en 3+</option>
-                            <option value={4}>Crítico en 4+</option>
-                            <option value={5}>Crítico en 5+</option>
-                            <option value={6}>Crítico en 6+</option>
-                        </select>
-                    )}
-                </div>
-            )}
+        <div className="step-list-body">
             {steps.map((step, index) => {
                 const opts = stepOptions[index]
                 const hasOptions = opts && (
@@ -88,64 +68,61 @@ export function StepList({
                     opts.showRerollAll ||
                     opts.showDevastating
                 )
-                
+                const stepNum = firstNumber + index
+                const rerollGroup = `reroll-${uniqueId}-${index}`
+
                 return (
                     <div className="step-card" key={index}>
-                        <div className="step-card-row">
-                            <span className="step-number">{firstNumber + index}</span>
-                            {labels[index] && <span className="step-name">{labels[index]}</span>}
-                            <StepRow
-                                step={step}
-                                hideCountsAs={!editableCountsAs || index < minSteps}
-                                onChange={(updated) =>
-                                    onChange(steps.map((s, i) => (i === index ? updated : s)))
-                                }
-                            />
-                            <span
-                                className="chance"
-                                title="Probabilidad de que el ataque continúe"
-                            >
-                                {formatPercentage(step)}
-                            </span>
-                            {index >= minSteps && (
-                                <button
-                                    type="button"
-                                    className="remove"
-                                    onClick={() => onChange(steps.filter((_, i) => i !== index))}
-                                    aria-label={`Quitar ${labels[index] ?? `paso ${firstNumber + index}`}`}
-                                >
-                                    ×
-                                </button>
-                            )}
-                        </div>
+                        <b className="step-label">{stepNum}. {labels[index] ?? `Paso ${stepNum}`}</b>
+
+                        <label htmlFor={`${uniqueId}-threshold-${index}`} className="sr-only">Umbral</label>
+                        <select
+                            id={`${uniqueId}-threshold-${index}`}
+                            className="threshold-select"
+                            value={step.threshold}
+                            onChange={(e) =>
+                                updateStep(index, { threshold: Number(e.target.value) as Threshold })
+                            }
+                        >
+                            {THRESHOLDS.map((t) => (
+                                <option key={t} value={t}>
+                                    {thresholdLabel(t)}
+                                </option>
+                            ))}
+                        </select>
+
+                        <span className="step-chance">{formatPercentage(step)}</span>
+
                         {hasOptions && (
                             <div className="step-options">
                                 {opts.showRerollOnes && (
-                                    <label className="chip">
+                                    <label className="pill">
                                         <input
-                                            type="checkbox"
+                                            type="radio"
+                                            name={rerollGroup}
                                             checked={step.rerollOnes === true}
-                                            onChange={(e) =>
-                                                updateStep(index, { rerollOnes: e.target.checked })
+                                            onChange={() =>
+                                                updateStep(index, { rerollOnes: true, rerollAll: false })
                                             }
                                         />
                                         <span>Repetir 1s</span>
                                     </label>
                                 )}
                                 {opts.showRerollAll && (
-                                    <label className="chip">
+                                    <label className="pill">
                                         <input
-                                            type="checkbox"
+                                            type="radio"
+                                            name={rerollGroup}
                                             checked={step.rerollAll === true}
-                                            onChange={(e) =>
-                                                updateStep(index, { rerollAll: e.target.checked })
+                                            onChange={() =>
+                                                updateStep(index, { rerollOnes: false, rerollAll: true })
                                             }
                                         />
                                         <span>Repetir todo</span>
                                     </label>
                                 )}
                                 {opts.showExtraOnSix && (
-                                    <label className="chip">
+                                    <label className="pill">
                                         <input
                                             type="checkbox"
                                             checked={(step.extraOnSix ?? 0) > 0}
@@ -157,7 +134,7 @@ export function StepList({
                                     </label>
                                 )}
                                 {opts.showLethalOnSix && (
-                                    <label className="chip">
+                                    <label className="pill">
                                         <input
                                             type="checkbox"
                                             checked={step.lethalOnSix === true}
@@ -169,7 +146,7 @@ export function StepList({
                                     </label>
                                 )}
                                 {opts.showDevastating && (
-                                    <label className="chip">
+                                    <label className="pill">
                                         <input
                                             type="checkbox"
                                             checked={step.devastating === true}
@@ -182,14 +159,25 @@ export function StepList({
                                 )}
                             </div>
                         )}
+
+                        {index >= minSteps && (
+                            <button
+                                type="button"
+                                className="remove"
+                                onClick={() => onChange(steps.filter((_, i) => i !== index))}
+                                aria-label={`Quitar ${labels[index] ?? `paso ${stepNum}`}`}
+                            >
+                                ×
+                            </button>
+                        )}
                     </div>
                 )
             })}
             {steps.length < maxSteps && (
-                <button type="button" onClick={() => onChange([...steps, newStep])}>
+                <button type="button" className="add-step-btn" onClick={() => onChange([...steps, newStep])}>
                     {addLabel}
                 </button>
             )}
-        </section>
+        </div>
     )
 }

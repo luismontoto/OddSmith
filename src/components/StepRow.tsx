@@ -18,50 +18,50 @@ type StepRowProps = {
 }
 
 export function StepRow({
-                            step,
-                            onChange,
-                            hideCountsAs = false,
-                        }: StepRowProps) {
+    step,
+    onChange,
+    hideCountsAs = false,
+}: StepRowProps) {
     const id = useId()
     const thresholdId = `${id}-threshold`
     const countsAsId = `${id}-counts-as`
 
-  return (
-      <div className="step-row">
-        <label htmlFor={thresholdId} className="sr-only">Umbral</label>
-        <select
-            id={thresholdId}
-            className="threshold-select"
-            value={step.threshold}
-            onChange={(e) =>
-                onChange({ ...step, threshold: Number(e.target.value) as Threshold })
-            }
-        >
-            {THRESHOLDS.map((t) => (
-                <option key={t} value={t}>
-                  {thresholdLabel(t)}
-                </option>
-            ))}
-        </select>
-
-        {!hideCountsAs && (
-            <>
-              <label htmlFor={countsAsId} className="sr-only">Cuenta como</label>
-              <select
-                  id={countsAsId}
-                  value={step.countsAs}
-                  onChange={(e) =>
-                      onChange({ ...step, countsAs: e.target.value as Step['countsAs'] })
-                  }
-              >
-                {Object.entries(COUNTS_AS_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
+    return (
+        <div className="step-row">
+            <label htmlFor={thresholdId} className="sr-only">Umbral</label>
+            <select
+                id={thresholdId}
+                className="threshold-select"
+                value={step.threshold}
+                onChange={(e) =>
+                    onChange({ ...step, threshold: Number(e.target.value) as Threshold })
+                }
+            >
+                {THRESHOLDS.map((t) => (
+                    <option key={t} value={t}>
+                        {thresholdLabel(t)}
                     </option>
                 ))}
-              </select>
-            </>
-        )}
-      </div>
-  )
+            </select>
+
+            {!hideCountsAs && (
+                <>
+                    <label htmlFor={countsAsId} className="sr-only">Cuenta como</label>
+                    <select
+                        id={countsAsId}
+                        value={step.countsAs}
+                        onChange={(e) =>
+                            onChange({ ...step, countsAs: e.target.value as Step['countsAs'] })
+                        }
+                    >
+                        {Object.entries(COUNTS_AS_LABELS).map(([value, label]) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </>
+            )}
+        </div>
+    )
 }
