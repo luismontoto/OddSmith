@@ -28,21 +28,34 @@ type StepListProps = {
     onCriticalValueChange?: (value: number) => void
 }
 
+function formatPercentage(step: Step): string {
+    const p = stepProbability(step)
+    const pct = Math.round(p * 100)
+    if (step.countsAs === 'success') {
+        return `Éxito: ${pct} %`
+    }
+    // failure
+    if (step.threshold === 7) {
+        return '100 % pasa'
+    }
+    return `${pct} % pasa`
+}
+
 export function StepList({
-                             title,
-                             steps,
-                             minSteps = 0,
-                             maxSteps = Infinity,
-                             labels = [],
-                             firstNumber = 1,
-                             addLabel = 'Añadir paso',
-                             editableCountsAs = true,
-                             newStep = FALLBACK_STEP,
-                             stepOptions = [],
-                             criticalValue = 6,
-                             onCriticalValueChange,
-                             onChange,
-                         }: StepListProps) {
+                              title,
+                              steps,
+                              minSteps = 0,
+                              maxSteps = Infinity,
+                              labels = [],
+                              firstNumber = 1,
+                              addLabel = 'Añadir paso',
+                              editableCountsAs = true,
+                              newStep = FALLBACK_STEP,
+                              stepOptions = [],
+                              criticalValue = 6,
+                              onCriticalValueChange,
+                              onChange,
+                          }: StepListProps) {
     const updateStep = (index: number, patch: Partial<Step>) =>
         onChange(steps.map((s, i) => (i === index ? { ...s, ...patch } : s)))
 
@@ -68,79 +81,19 @@ export function StepList({
             )}
             {steps.map((step, index) => {
                 const opts = stepOptions[index]
-                const hasOptions = opts && (opts.showExtraOnSix || opts.showLethalOnSix || opts.showRerollOnes || opts.showRerollAll)
+                const hasOptions = opts && (
+                    opts.showExtraOnSix ||
+                    opts.showLethalOnSix ||
+                    opts.showRerollOnes ||
+                    opts.showRerollAll ||
+                    opts.showDevastating
+                )
                 
                 return (
                     <div className="step-card" key={index}>
-                        <div className="step-card-header">
+                        <div className="step-card-row">
                             <span className="step-number">{firstNumber + index}</span>
                             {labels[index] && <span className="step-name">{labels[index]}</span>}
-                            {hasOptions && (
-                                <div className="step-options">
-                                    {opts.showRerollOnes && (
-                                        <label className="header-check">
-                                            <input
-                                                type="checkbox"
-                                                checked={step.rerollOnes === true}
-                                                onChange={(e) =>
-                                                    updateStep(index, { rerollOnes: e.target.checked })
-                                                }
-                                            />
-                                            <span>Repetir 1s</span>
-                                        </label>
-                                    )}
-                                    {opts.showRerollAll && (
-                                        <label className="header-check">
-                                            <input
-                                                type="checkbox"
-                                                checked={step.rerollAll === true}
-                                                onChange={(e) =>
-                                                    updateStep(index, { rerollAll: e.target.checked })
-                                                }
-                                            />
-                                            <span>Repetir todo</span>
-                                        </label>
-                                    )}
-                                    {opts.showExtraOnSix && (
-                                        <label className="header-check">
-                                            <input
-                                                type="checkbox"
-                                                checked={(step.extraOnSix ?? 0) > 0}
-                                                onChange={(e) =>
-                                                    updateStep(index, { extraOnSix: e.target.checked ? 1 : 0 })
-                                                }
-                                            />
-                                            <span>Sostenidos</span>
-                                        </label>
-                                    )}
-                                    {opts.showLethalOnSix && (
-                                        <label className="header-check">
-                                            <input
-                                                type="checkbox"
-                                                checked={step.lethalOnSix === true}
-                                                onChange={(e) =>
-                                                    updateStep(index, { lethalOnSix: e.target.checked })
-                                                }
-                                            />
-                                            <span>Letales</span>
-                                        </label>
-                                    )}
-                                    {opts.showDevastating && (
-                                        <label className="header-check">
-                                            <input
-                                                type="checkbox"
-                                                checked={step.devastating === true}
-                                                onChange={(e) =>
-                                                    updateStep(index, { devastating: e.target.checked })
-                                                }
-                                            />
-                                            <span>Devastadora</span>
-                                        </label>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                        <div className="step-card-body">
                             <StepRow
                                 step={step}
                                 hideCountsAs={!editableCountsAs || index < minSteps}
@@ -152,18 +105,83 @@ export function StepList({
                                 className="chance"
                                 title="Probabilidad de que el ataque continúe"
                             >
-                                {Math.round(stepProbability(step) * 100)} %
+                                {formatPercentage(step)}
                             </span>
                             {index >= minSteps && (
                                 <button
                                     type="button"
                                     className="remove"
                                     onClick={() => onChange(steps.filter((_, i) => i !== index))}
+                                    aria-label={`Quitar ${labels[index] ?? `paso ${firstNumber + index}`}`}
                                 >
-                                    Quitar {labels[index] ?? `paso ${firstNumber + index}`}
+                                    ×
                                 </button>
                             )}
                         </div>
+                        {hasOptions && (
+                            <div className="step-options">
+                                {opts.showRerollOnes && (
+                                    <label className="chip">
+                                        <input
+                                            type="checkbox"
+                                            checked={step.rerollOnes === true}
+                                            onChange={(e) =>
+                                                updateStep(index, { rerollOnes: e.target.checked })
+                                            }
+                                        />
+                                        <span>Repetir 1s</span>
+                                    </label>
+                                )}
+                                {opts.showRerollAll && (
+                                    <label className="chip">
+                                        <input
+                                            type="checkbox"
+                                            checked={step.rerollAll === true}
+                                            onChange={(e) =>
+                                                updateStep(index, { rerollAll: e.target.checked })
+                                            }
+                                        />
+                                        <span>Repetir todo</span>
+                                    </label>
+                                )}
+                                {opts.showExtraOnSix && (
+                                    <label className="chip">
+                                        <input
+                                            type="checkbox"
+                                            checked={(step.extraOnSix ?? 0) > 0}
+                                            onChange={(e) =>
+                                                updateStep(index, { extraOnSix: e.target.checked ? 1 : 0 })
+                                            }
+                                        />
+                                        <span>Sostenidos</span>
+                                    </label>
+                                )}
+                                {opts.showLethalOnSix && (
+                                    <label className="chip">
+                                        <input
+                                            type="checkbox"
+                                            checked={step.lethalOnSix === true}
+                                            onChange={(e) =>
+                                                updateStep(index, { lethalOnSix: e.target.checked })
+                                            }
+                                        />
+                                        <span>Letales</span>
+                                    </label>
+                                )}
+                                {opts.showDevastating && (
+                                    <label className="chip">
+                                        <input
+                                            type="checkbox"
+                                            checked={step.devastating === true}
+                                            onChange={(e) =>
+                                                updateStep(index, { devastating: e.target.checked })
+                                            }
+                                        />
+                                        <span>Devastadora</span>
+                                    </label>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )
             })}

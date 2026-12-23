@@ -9,7 +9,7 @@ const COUNTS_AS_LABELS: Record<Step['countsAs'], string> = {
   failure: 'Fallo',
 }
 
-const thresholdLabel = (t: Threshold) => (t === 7 ? '7 (nunca)' : `${t}+`)
+const thresholdLabel = (t: Threshold) => (t === 7 ? 'Sin salvación' : `${t}+`)
 
 type StepRowProps = {
     step: Step
@@ -28,26 +28,25 @@ export function StepRow({
 
   return (
       <div className="step-row">
-        <div className="field">
-          <label htmlFor={thresholdId}>Umbral</label>
-          <select
-              id={thresholdId}
-              value={step.threshold}
-              onChange={(e) =>
-                  onChange({ ...step, threshold: Number(e.target.value) as Threshold })
-              }
-          >
+        <label htmlFor={thresholdId} className="sr-only">Umbral</label>
+        <select
+            id={thresholdId}
+            className="threshold-select"
+            value={step.threshold}
+            onChange={(e) =>
+                onChange({ ...step, threshold: Number(e.target.value) as Threshold })
+            }
+        >
             {THRESHOLDS.map((t) => (
                 <option key={t} value={t}>
                   {thresholdLabel(t)}
                 </option>
             ))}
-          </select>
-        </div>
+        </select>
 
         {!hideCountsAs && (
-            <div className="field">
-              <label htmlFor={countsAsId}>Cuenta como</label>
+            <>
+              <label htmlFor={countsAsId} className="sr-only">Cuenta como</label>
               <select
                   id={countsAsId}
                   value={step.countsAs}
@@ -61,7 +60,7 @@ export function StepRow({
                     </option>
                 ))}
               </select>
-            </div>
+            </>
         )}
       </div>
   )
