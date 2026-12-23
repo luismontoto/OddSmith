@@ -189,7 +189,7 @@ function App() {
           <div className="result-separator" />
 
           <div className="result-secondary">
-            <p className="result-label">Daño que pasa</p>
+            <p className="result-label">Daño</p>
             <output className="result-value" role="status">{formatEs(damagePassing)}</output>
           </div>
         </aside>
