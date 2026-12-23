@@ -143,6 +143,7 @@ function App() {
               maxSteps={2}
               labels={['Impactar', 'Herir']}
               firstNumber={1}
+              range="attack"
               stepOptions={[
                 { showExtraOnSix: true, showLethalOnSix: true, showRerollOnes: true, showRerollAll: true },
                 { showRerollOnes: true, showRerollAll: true, showDevastating: true },
@@ -159,6 +160,7 @@ function App() {
                 maxSteps={2}
                 labels={['Salvación', 'FNP']}
                 firstNumber={3}
+                range="defence"
                 addLabel="Añadir FNP"
                 newStep={NEW_FNP}
                 onChange={setDefenceSteps}

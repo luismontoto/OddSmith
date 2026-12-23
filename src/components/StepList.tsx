@@ -22,6 +22,7 @@ type StepListProps = {
     newStep?: Step
     onChange: (steps: Step[]) => void
     stepOptions?: StepOptions[]
+    range?: 'attack' | 'defence' | 'all'
 }
 
 function formatPercentage(step: Step): string {
@@ -37,8 +38,15 @@ function formatPercentage(step: Step): string {
     return `Pasa ${pct} %`
 }
 
-const THRESHOLDS = [1, 2, 3, 4, 5, 6, 7] as const
-type Threshold = typeof THRESHOLDS[number]
+const THRESHOLDS_ALL = [1, 2, 3, 4, 5, 6, 7] as const
+const THRESHOLDS_ATTACK = [2, 3, 4, 5, 6] as const
+const THRESHOLDS_DEFENCE = [2, 3, 4, 5, 6, 7] as const
+const THRESHOLD_RANGES: Record<string, readonly number[]> = {
+    attack: THRESHOLDS_ATTACK,
+    defence: THRESHOLDS_DEFENCE,
+    all: THRESHOLDS_ALL,
+}
+type Threshold = typeof THRESHOLDS_ALL[number]
 const thresholdLabel = (t: number) => (t === 7 ? 'Sin salvación' : `${t}+`)
 
 export function StepList({
@@ -50,12 +58,14 @@ export function StepList({
     addLabel = 'Añadir paso',
     newStep = FALLBACK_STEP,
     stepOptions = [],
+    range = 'all',
     onChange,
 }: StepListProps) {
     const updateStep = (index: number, patch: Partial<Step>) =>
         onChange(steps.map((s, i) => (i === index ? { ...s, ...patch } : s)) as Step[])
 
     const uniqueId = useId()
+    const thresholds = THRESHOLD_RANGES[range]
 
     return (
         <div className="step-list-body">
@@ -84,7 +94,7 @@ export function StepList({
                                 updateStep(index, { threshold: Number(e.target.value) as Threshold })
                             }
                         >
-                            {THRESHOLDS.map((t) => (
+                            {thresholds.map((t) => (
                                 <option key={t} value={t}>
                                     {thresholdLabel(t)}
                                 </option>
