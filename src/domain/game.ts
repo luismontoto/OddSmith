@@ -150,3 +150,50 @@ export function resolveAttack(
     const damagePoints = notSaved * damage;
     return resolveSequence(damagePoints, postDamageSteps);
 }
+
+export type OverflowResult = {
+    woundsLost: number
+    modelsKilled: number
+}
+
+export function resolveAttackWithOverflow(
+    attackCount: number,
+    preDamageSteps: Step[],
+    damage: number,
+    postDamageSteps: Step[],
+    woundsPerModel: number,
+    modelCount: number
+): OverflowResult {
+    const expectedUnsaves = resolveSequence(attackCount, preDamageSteps);
+
+    const pFailFNP = postDamageSteps.length > 0
+        ? stepProbability(postDamageSteps[0])
+        : 1;
+
+    const remainingWounds = Array(modelCount).fill(woundsPerModel);
+
+    for (let i = 0; i < expectedUnsaves; i++) {
+        // Find alive model with fewest remaining wounds (focus fire)
+        let minIdx = -1;
+        for (let j = 0; j < modelCount; j++) {
+            if (remainingWounds[j] <= 0) continue;
+            if (minIdx === -1 || remainingWounds[j] < remainingWounds[minIdx]) {
+                minIdx = j;
+            }
+        }
+
+        if (minIdx === -1) break; // all models are dead
+
+        const woundsAtRisk = Math.min(damage, remainingWounds[minIdx]);
+        const expectedLost = woundsAtRisk * pFailFNP;
+        remainingWounds[minIdx] -= expectedLost;
+        if (remainingWounds[minIdx] <= 0) remainingWounds[minIdx] = 0;
+    }
+
+    const totalWounds = woundsPerModel * modelCount;
+    const sumRemaining = remainingWounds.reduce((a, b) => a + b, 0);
+    const woundsLost = totalWounds - sumRemaining;
+    const modelsKilled = remainingWounds.filter(w => w <= 0).length;
+
+    return { woundsLost, modelsKilled };
+}

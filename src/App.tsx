@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StepList } from './components/StepList'
-import { resolveAttack } from './domain/game'
+import { resolveAttack, resolveAttackWithOverflow } from './domain/game'
 import type { Step } from './domain/types'
 
 const INITIAL_ATTACK: Step[] = [
@@ -22,9 +22,17 @@ function App() {
   // Paso 3 (salvación, siempre) y, opcionalmente, paso 4 (FNP).
   const [defenceSteps, setDefenceSteps] = useState<Step[]>(INITIAL_DEFENCE)
   const [criticalValue, setCriticalValue] = useState(6)
+  const [woundsPerModel, setWoundsPerModel] = useState('')
+  const [modelCount, setModelCount] = useState('')
 
   const [save, ...fnp] = defenceSteps
-  const result = resolveAttack(attacks, [...attackSteps, save], damage, fnp)
+  const useOverflow = Number(woundsPerModel) > 0 && Number(modelCount) > 0
+  const overflowResult = useOverflow
+      ? resolveAttackWithOverflow(attacks, [...attackSteps, save], damage, fnp, Number(woundsPerModel), Number(modelCount))
+      : null
+  const plainResult = !useOverflow
+      ? resolveAttack(attacks, [...attackSteps, save], damage, fnp)
+      : 0
 
   return (
       <main>
@@ -49,6 +57,28 @@ function App() {
                 min={0}
                 value={damage}
                 onChange={(e) => setDamage(Number(e.target.value))}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="woundsPerModel">Heridas por miniatura</label>
+            <input
+                id="woundsPerModel"
+                type="number"
+                min={0}
+                placeholder="opcional"
+                value={woundsPerModel}
+                onChange={(e) => setWoundsPerModel(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="modelCount">Número de miniaturas</label>
+            <input
+                id="modelCount"
+                type="number"
+                min={0}
+                placeholder="opcional"
+                value={modelCount}
+                onChange={(e) => setModelCount(e.target.value)}
             />
           </div>
         </div>
@@ -86,8 +116,14 @@ function App() {
 
         <div className="result">
           <span>Daño esperado</span>
-          <output>{result.toFixed(2)}</output>
+          <output>{(useOverflow ? overflowResult!.woundsLost : plainResult).toFixed(2)}</output>
         </div>
+        {useOverflow && (
+        <div className="result">
+          <span>Miniaturas muertas</span>
+          <output>{overflowResult!.modelsKilled.toFixed(2)}</output>
+        </div>
+        )}
       </main>
   )
 }
