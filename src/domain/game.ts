@@ -71,13 +71,59 @@ function hasLethalNext(step: Step, next: Step | undefined): next is Step {
     return criticalValue >= step.threshold
 }
 
+// Devastating wounds: criticals (≥ criticalValue) skip the next step (save).
+// Non-critical hits and extra dice from sustained still go through the save.
+function devastatingPairFactor(step: Step, next: Step): number {
+    const pBase = successProbability(step.threshold);
+    const criticalValue = step.criticalValue ?? 6;
+    const pCritBase = criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0;
+
+    // Success probability with rerolls (without extras)
+    let pSuccess = pBase;
+    if (step.rerollOnes && pSuccess > 0 && pSuccess < 1) {
+        pSuccess = pSuccess * 7 / 6;
+    }
+    if (step.rerollAll && pSuccess > 0 && pSuccess < 1) {
+        pSuccess = pSuccess + (1 - pSuccess) * pSuccess;
+    }
+
+    // Critical probability with rerolls (only rerollOnes, matching existing behavior)
+    let pCrit = pCritBase;
+    if (step.rerollOnes && pCrit > 0) {
+        pCrit = pCrit * 7 / 6;
+    }
+
+    // Non-critical hits = successes - criticals
+    const pNonCrit = pSuccess - pCrit;
+
+    // Extra dice from sustained (generated from criticals, go through save)
+    const pExtra = (step.extraOnSix ?? 0) * pCrit;
+
+    // Save fail probability
+    const pSaveFail = stepProbability(next);
+
+    // Criticals skip save + (non-crits + extras) go through save
+    return pCrit + (pNonCrit + pExtra) * pSaveFail;
+}
+
+function hasDevastatingNext(step: Step, next: Step | undefined): next is Step {
+    if (step.countsAs !== 'success' || step.devastating !== true || next === undefined) {
+        return false;
+    }
+    const criticalValue = step.criticalValue ?? 6;
+    return criticalValue >= step.threshold && next.countsAs === 'failure';
+}
+
 export function resolveSequence(initialCount: number, steps: Step[]): number {
     let count = initialCount;
     let index = 0;
     while (index < steps.length) {
         const step = steps[index];
         const next = steps[index + 1];
-        if (hasLethalNext(step, next)) {
+        if (hasDevastatingNext(step, next)) {
+            count = count * devastatingPairFactor(step, next);
+            index += 2;
+        } else if (hasLethalNext(step, next)) {
             count = count * lethalPairFactor(step, next);
             index += 2;
         } else {
@@ -86,74 +132,6 @@ export function resolveSequence(initialCount: number, steps: Step[]): number {
         }
     }
     return count;
-}
-
-export function resolveAttack(
-    initialCount: number,
-    preDamageSteps: Step[],
-    damage: number,
-    postDamageSteps: Step[]
-): number {
-    // Check if Wound (step 1) has devastating wounds
-    const hitStep = preDamageSteps[0];
-    const woundStep = preDamageSteps[1];
-    const saveStep = preDamageSteps[2];
-    const hasDevastating = woundStep?.devastating === true && woundStep.countsAs === 'success';
-    
-    if (hasDevastating && saveStep) {
-        // Devastating wounds: criticals skip save
-        const criticalValue = woundStep.criticalValue ?? 6;
-        const pWound = successProbability(woundStep.threshold);
-        const pCritical = criticalValue >= woundStep.threshold ? (7 - criticalValue) / 6 : 0;
-        
-        // Resolve Hit step
-        const hitCount = resolveSequence(initialCount, [hitStep]);
-        
-        // Apply rerolls to wound probability
-        let pWoundWithRerolls = pWound;
-        if (woundStep.rerollOnes && pWound > 0 && pWound < 1) {
-            pWoundWithRerolls = pWound * 7 / 6;
-        }
-        if (woundStep.rerollAll && pWoundWithRerolls > 0 && pWoundWithRerolls < 1) {
-            pWoundWithRerolls = pWoundWithRerolls + (1 - pWoundWithRerolls) * pWoundWithRerolls;
-        }
-        
-        // Criticals with rerolls
-        let pCriticalWithRerolls = pCritical;
-        if (woundStep.rerollOnes && pCritical > 0) {
-            pCriticalWithRerolls = pCritical * 7 / 6;
-        }
-        
-        const wounds = hitCount * pWoundWithRerolls;
-        const criticalWounds = hitCount * pCriticalWithRerolls;
-        const nonCriticalWounds = wounds - criticalWounds;
-        
-        // Non-criticals go through save
-        const saveFailProbability = saveStep.countsAs === 'failure' 
-            ? 1 - successProbability(saveStep.threshold)
-            : successProbability(saveStep.threshold);
-        const woundsAfterSave = nonCriticalWounds * saveFailProbability;
-        
-        // Criticals + survived wounds deal damage
-        const totalWounds = criticalWounds + woundsAfterSave;
-        const damagePoints = totalWounds * damage;
-        
-        // Go through FNP if present
-        if (postDamageSteps.length > 0) {
-            return resolveSequence(damagePoints, postDamageSteps);
-        }
-        return damagePoints;
-    }
-    
-    // Normal flow
-    const notSaved = resolveSequence(initialCount, preDamageSteps);
-    const damagePoints = notSaved * damage;
-    return resolveSequence(damagePoints, postDamageSteps);
-}
-
-export type OverflowResult = {
-    woundsLost: number
-    modelsKilled: number
 }
 
 function binomialCoeff(n: number, k: number): number {
@@ -176,59 +154,79 @@ function fnpDistribution(damage: number, pFail: number): number[] {
     return probs;
 }
 
-export function resolveAttackWithOverflow(
-    attackCount: number,
-    preDamageSteps: Step[],
+/** "Daño que pasa": linear, no overflow. expectedUnsaves × damage × pFailFNP */
+export function computeDamagePassing(
+    expectedUnsaves: number,
     damage: number,
-    postDamageSteps: Step[],
+    pFailFNP: number,
+): number {
+    return expectedUnsaves * damage * pFailFNP;
+}
+
+/**
+ * "Miniaturas muertas" with unlimited models.
+ *
+ * Maintains dist[d] = P(unit has lost exactly d total wounds).
+ * For each expected unsaved wound (integer part: full iteration; fractional
+ * part: Bernoulli-weighted iteration), resolve damage point-by-point:
+ *
+ *   remaining = W - (d % W)
+ *   k ~ Binomial(damage, pFailFNP)
+ *   new_d = d + min(k, remaining)
+ *
+ * Returns X = Σ floor(d / W) × dist[d].
+ */
+export function computeModelsKilled(
+    expectedUnsaves: number,
+    damage: number,
+    pFailFNP: number,
     woundsPerModel: number,
-    modelCount: number
-): OverflowResult {
-    const expectedUnsaves = resolveSequence(attackCount, preDamageSteps);
+): number {
+    const fnpDist = fnpDistribution(damage, pFailFNP);
 
-    const pFailFNP = postDamageSteps.length > 0
-        ? stepProbability(postDamageSteps[0])
-        : 1;
-
-    const capacity = woundsPerModel * modelCount;
-
-    // dist[d] = P(unit has lost exactly d total wounds)
     let dist = new Map<number, number>();
     dist.set(0, 1.0);
 
-    const fnpDist = fnpDistribution(damage, pFailFNP);
+    const nFull = Math.floor(expectedUnsaves);
+    const frac = expectedUnsaves - nFull;
 
-    for (let i = 0; i < expectedUnsaves; i++) {
+    // Full iterations
+    for (let i = 0; i < nFull; i++) {
         const newDist = new Map<number, number>();
-
         for (const [d, prob] of dist) {
-            if (prob === 0) continue;
-
-            // All models dead — nothing more can happen
-            if (d >= capacity) {
-                newDist.set(d, (newDist.get(d) ?? 0) + prob);
-                continue;
-            }
-
             const remaining = woundsPerModel - (d % woundsPerModel);
-
             for (let k = 0; k <= damage; k++) {
                 const pK = fnpDist[k];
                 if (pK === 0) continue;
-                const newD = Math.min(d + Math.min(k, remaining), capacity);
+                const newD = d + Math.min(k, remaining);
                 newDist.set(newD, (newDist.get(newD) ?? 0) + prob * pK);
             }
         }
-
         dist = newDist;
     }
 
-    let woundsLost = 0;
+    // Partial iteration (fractional unsaved wound)
+    if (frac > 1e-10) {
+        const newDist = new Map<number, number>();
+        for (const [d, prob] of dist) {
+            // No additional wound: prob × (1 - frac)
+            newDist.set(d, (newDist.get(d) ?? 0) + prob * (1 - frac));
+
+            const remaining = woundsPerModel - (d % woundsPerModel);
+            for (let k = 0; k <= damage; k++) {
+                const pK = fnpDist[k];
+                if (pK === 0) continue;
+                const newD = d + Math.min(k, remaining);
+                newDist.set(newD, (newDist.get(newD) ?? 0) + prob * frac * pK);
+            }
+        }
+        dist = newDist;
+    }
+
     let modelsKilled = 0;
     for (const [d, prob] of dist) {
-        woundsLost += d * prob;
         modelsKilled += Math.floor(d / woundsPerModel) * prob;
     }
 
-    return { woundsLost, modelsKilled };
+    return modelsKilled;
 }

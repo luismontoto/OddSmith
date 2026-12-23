@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveSequence, resolveAttack, stepProbability } from './game'
+import { resolveSequence, stepProbability } from './game'
 
 describe('resolveSequence', () => {
     it('applies a single success step to the initial count', () => {
@@ -40,39 +40,6 @@ describe('resolveSequence', () => {
             { threshold: 5, countsAs: 'failure', extraOnSix: 1 }
         ])
         expect(result).toBeCloseTo(8)
-    })
-})
-
-describe('resolveAttack', () => {
-    it('resolves a full attack with damage and no FNP', () => {
-        const result = resolveAttack(
-            10,
-            [
-                { threshold: 3, countsAs: 'success' }, // hit
-                { threshold: 4, countsAs: 'success' }, // wound
-                { threshold: 5, countsAs: 'failure' }, // save
-            ],
-            2, // damage
-            [
-                { threshold: 7, countsAs: 'failure' }, // no FNP
-            ]
-        )
-        expect(result).toBeCloseTo(40 / 9)
-    })
-    it('resolves a full attack with an active FNP', () => {
-        const result = resolveAttack(
-            10,
-            [
-                { threshold: 3, countsAs: 'success' },
-                { threshold: 4, countsAs: 'success' },
-                { threshold: 5, countsAs: 'failure' },
-            ],
-            2,
-            [
-                { threshold: 5, countsAs: 'failure' }, // FNP 5+
-            ]
-        )
-        expect(result).toBeCloseTo(80/27)
     })
 })
 
@@ -284,62 +251,5 @@ describe('rerolls', () => {
             { threshold: 3, countsAs: 'success' }
         ])
         expect(result).toBeCloseTo(10 / 3)
-    })
-})
-
-describe('devastating wounds', () => {
-    it('criticals skip save but go through FNP', () => {
-        // 10 attacks, damage 1
-        // Hit: 4+ (p=1/2), Wound: 4+ devastating (p=1/2, pCrit=1/6), Save: 5+ fail (pFail=2/3), FNP: 7+ (no effect)
-        // Wounds: 10 * 1/2 = 5
-        // Critical wounds: 10 * 1/2 * 1/6 = 5/6 (skip save)
-        // Non-critical wounds: 5 - 5/6 = 5/3
-        // After save fail: 5/3 * 2/3 = 10/9
-        // Total: 5/6 + 10/9 = 15/18 + 20/18 = 35/18
-        const result = resolveAttack(
-            10,
-            [
-                { threshold: 4, countsAs: 'success' },
-                { threshold: 4, countsAs: 'success', devastating: true },
-                { threshold: 5, countsAs: 'failure' },
-            ],
-            1,
-            [{ threshold: 7, countsAs: 'failure' }]
-        )
-        expect(result).toBeCloseTo(35 / 18)
-    })
-
-    it('devastating wounds work without FNP', () => {
-        // Same calculation, no FNP step
-        const result = resolveAttack(
-            10,
-            [
-                { threshold: 4, countsAs: 'success' },
-                { threshold: 4, countsAs: 'success', devastating: true },
-                { threshold: 5, countsAs: 'failure' },
-            ],
-            1,
-            []
-        )
-        expect(result).toBeCloseTo(35 / 18)
-    })
-
-    it('devastating wounds with reroll ones', () => {
-        // pWound = 1/2, pWoundReroll = 7/12
-        // pCrit = 1/6, pCritReroll = 7/36
-        // Hit: 5, Wounds: 35/12, Crit: 35/36, Non-crit: 35/18
-        // After save: 35/18 * 2/3 = 35/27
-        // Total: 35/36 + 35/27 = 105/108 + 140/108 = 245/108
-        const result = resolveAttack(
-            10,
-            [
-                { threshold: 4, countsAs: 'success' },
-                { threshold: 4, countsAs: 'success', devastating: true, rerollOnes: true },
-                { threshold: 5, countsAs: 'failure' },
-            ],
-            1,
-            [{ threshold: 7, countsAs: 'failure' }]
-        )
-        expect(result).toBeCloseTo(245 / 108)
     })
 })

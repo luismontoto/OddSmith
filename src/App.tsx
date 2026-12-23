@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StepList } from './components/StepList'
-import { resolveAttack, resolveAttackWithOverflow } from './domain/game'
+import { resolveSequence, stepProbability, computeDamagePassing, computeModelsKilled } from './domain/game'
 import type { Step } from './domain/types'
 
 const INITIAL_ATTACK: Step[] = [
@@ -26,13 +26,16 @@ function App() {
   const [modelCount, setModelCount] = useState('')
 
   const [save, ...fnp] = defenceSteps
-  const useOverflow = Number(woundsPerModel) > 0 && Number(modelCount) > 0
-  const overflowResult = useOverflow
-      ? resolveAttackWithOverflow(attacks, [...attackSteps, save], damage, fnp, Number(woundsPerModel), Number(modelCount))
-      : null
-  const plainResult = !useOverflow
-      ? resolveAttack(attacks, [...attackSteps, save], damage, fnp)
+  const preDamageSteps = [...attackSteps, save]
+  const expectedUnsaves = resolveSequence(attacks, preDamageSteps)
+  const pFailFNP = fnp.length > 0 ? stepProbability(fnp[0]) : 1
+  const damagePassing = computeDamagePassing(expectedUnsaves, damage, pFailFNP)
+  const W = Number(woundsPerModel)
+  const showModelsKilled = W > 0
+  const modelsKilled = showModelsKilled
+      ? computeModelsKilled(expectedUnsaves, damage, pFailFNP, W)
       : 0
+  const N = Number(modelCount) || 0
 
   return (
       <main>
@@ -115,13 +118,13 @@ function App() {
         />
 
         <div className="result">
-          <span>Daño esperado</span>
-          <output>{(useOverflow ? overflowResult!.woundsLost : plainResult).toFixed(2)}</output>
+          <span>Daño que pasa</span>
+          <output>{damagePassing.toFixed(2)}</output>
         </div>
-        {useOverflow && (
+        {showModelsKilled && N > 0 && (
         <div className="result">
           <span>Miniaturas muertas</span>
-          <output>{overflowResult!.modelsKilled.toFixed(2)}</output>
+          <output>{modelsKilled.toFixed(2)} / {N}</output>
         </div>
         )}
       </main>
