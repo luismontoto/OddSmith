@@ -156,6 +156,26 @@ export type OverflowResult = {
     modelsKilled: number
 }
 
+function binomialCoeff(n: number, k: number): number {
+    if (k < 0 || k > n) return 0;
+    if (k === 0 || k === n) return 1;
+    let result = 1;
+    for (let i = 0; i < k; i++) {
+        result = result * (n - i) / (i + 1);
+    }
+    return result;
+}
+
+/** P(k wounds pass FNP) when rolling `damage` dice, each with P(fail) = pFail */
+function fnpDistribution(damage: number, pFail: number): number[] {
+    const pSave = 1 - pFail;
+    const probs: number[] = [];
+    for (let k = 0; k <= damage; k++) {
+        probs.push(binomialCoeff(damage, k) * Math.pow(pFail, k) * Math.pow(pSave, damage - k));
+    }
+    return probs;
+}
+
 export function resolveAttackWithOverflow(
     attackCount: number,
     preDamageSteps: Step[],
@@ -170,30 +190,45 @@ export function resolveAttackWithOverflow(
         ? stepProbability(postDamageSteps[0])
         : 1;
 
-    const remainingWounds = Array(modelCount).fill(woundsPerModel);
+    const capacity = woundsPerModel * modelCount;
+
+    // dist[d] = P(unit has lost exactly d total wounds)
+    let dist = new Map<number, number>();
+    dist.set(0, 1.0);
+
+    const fnpDist = fnpDistribution(damage, pFailFNP);
 
     for (let i = 0; i < expectedUnsaves; i++) {
-        // Find alive model with fewest remaining wounds (focus fire)
-        let minIdx = -1;
-        for (let j = 0; j < modelCount; j++) {
-            if (remainingWounds[j] <= 0) continue;
-            if (minIdx === -1 || remainingWounds[j] < remainingWounds[minIdx]) {
-                minIdx = j;
+        const newDist = new Map<number, number>();
+
+        for (const [d, prob] of dist) {
+            if (prob === 0) continue;
+
+            // All models dead — nothing more can happen
+            if (d >= capacity) {
+                newDist.set(d, (newDist.get(d) ?? 0) + prob);
+                continue;
+            }
+
+            const remaining = woundsPerModel - (d % woundsPerModel);
+
+            for (let k = 0; k <= damage; k++) {
+                const pK = fnpDist[k];
+                if (pK === 0) continue;
+                const newD = Math.min(d + Math.min(k, remaining), capacity);
+                newDist.set(newD, (newDist.get(newD) ?? 0) + prob * pK);
             }
         }
 
-        if (minIdx === -1) break; // all models are dead
-
-        const woundsAtRisk = Math.min(damage, remainingWounds[minIdx]);
-        const expectedLost = woundsAtRisk * pFailFNP;
-        remainingWounds[minIdx] -= expectedLost;
-        if (remainingWounds[minIdx] <= 0) remainingWounds[minIdx] = 0;
+        dist = newDist;
     }
 
-    const totalWounds = woundsPerModel * modelCount;
-    const sumRemaining = remainingWounds.reduce((a, b) => a + b, 0);
-    const woundsLost = totalWounds - sumRemaining;
-    const modelsKilled = remainingWounds.filter(w => w <= 0).length;
+    let woundsLost = 0;
+    let modelsKilled = 0;
+    for (const [d, prob] of dist) {
+        woundsLost += d * prob;
+        modelsKilled += Math.floor(d / woundsPerModel) * prob;
+    }
 
     return { woundsLost, modelsKilled };
 }
