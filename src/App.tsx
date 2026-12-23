@@ -19,9 +19,33 @@ function formatEs(n: number): string {
   return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+/** Hook: input numérico que se blanquea al borrar y pone defaultValue al perder foco */
+function useNumberInput(defaultValue: number) {
+  const [num, setNum] = useState(defaultValue)
+  const [text, setText] = useState(String(defaultValue))
+
+  const onChange = (raw: string) => {
+    setText(raw)
+    if (raw !== '') setNum(Number(raw))
+  }
+
+  const onBlur = () => {
+    if (text === '' || Number.isNaN(Number(text))) {
+      setText(String(defaultValue))
+      setNum(defaultValue)
+    } else {
+      const v = Number(text)
+      setNum(v)
+      setText(String(v))
+    }
+  }
+
+  return { value: text, num, onChange, onBlur } as const
+}
+
 function App() {
-  const [attacks, setAttacks] = useState(10)
-  const [damage, setDamage] = useState(1)
+  const attacks = useNumberInput(10)
+  const damage = useNumberInput(1)
   const [attackSteps, setAttackSteps] = useState<Step[]>(INITIAL_ATTACK)
   // Paso 3 (salvación, siempre) y, opcionalmente, paso 4 (FNP).
   const [defenceSteps, setDefenceSteps] = useState<Step[]>(INITIAL_DEFENCE)
@@ -31,9 +55,9 @@ function App() {
 
   const [save, ...fnp] = defenceSteps
   const preDamageSteps = [...attackSteps, save]
-  const expectedUnsaves = resolveSequence(attacks, preDamageSteps)
+  const expectedUnsaves = resolveSequence(attacks.num, preDamageSteps)
   const pFailFNP = fnp.length > 0 ? stepProbability(fnp[0]) : 1
-  const damagePassing = computeDamagePassing(expectedUnsaves, damage, pFailFNP)
+  const damagePassing = computeDamagePassing(expectedUnsaves, damage.num, pFailFNP)
   const W = Number(woundsPerModel)
   const showModelsKilled = W > 0
   const modelsKilled = showModelsKilled
@@ -53,8 +77,9 @@ function App() {
                   id="attacks"
                   type="number"
                   min={0}
-                  value={attacks}
-                  onChange={(e) => setAttacks(Number(e.target.value))}
+                  value={attacks.value}
+                  onChange={(e) => attacks.onChange(e.target.value)}
+                  onBlur={attacks.onBlur}
               />
             </div>
             <div className="field">
@@ -63,8 +88,9 @@ function App() {
                   id="damage"
                   type="number"
                   min={0}
-                  value={damage}
-                  onChange={(e) => setDamage(Number(e.target.value))}
+                  value={damage.value}
+                  onChange={(e) => damage.onChange(e.target.value)}
+                  onBlur={damage.onBlur}
               />
             </div>
             <div className="field">
