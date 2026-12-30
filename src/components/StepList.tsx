@@ -26,6 +26,7 @@ type StepListProps = {
 }
 
 function formatPercentage(step: Step): string {
+    if (step.threshold === 'auto') return 'Auto. 100 %'
     const p = stepProbability(step)
     const pct = Math.round(p * 100)
     if (step.countsAs === 'success') {
@@ -46,8 +47,12 @@ const THRESHOLD_RANGES: Record<string, readonly number[]> = {
     defence: THRESHOLDS_DEFENCE,
     all: THRESHOLDS_ALL,
 }
-type Threshold = typeof THRESHOLDS_ALL[number]
 const thresholdLabel = (t: number) => (t === 7 ? 'Sin salvación' : `${t}+`)
+const SHOW_AUTO: Record<string, boolean> = {
+    attack: true,
+    defence: false,
+    all: false,
+}
 
 export function StepList({
     steps,
@@ -71,7 +76,8 @@ export function StepList({
         <div className="step-list-body">
             {steps.map((step, index) => {
                 const opts = stepOptions[index]
-                const hasOptions = opts && (
+                const isAuto = step.threshold === 'auto'
+                const hasOptions = opts && !isAuto && (
                     opts.showExtraOnSix ||
                     opts.showLethalOnSix ||
                     opts.showRerollOnes ||
@@ -79,7 +85,6 @@ export function StepList({
                     opts.showDevastating
                 )
                 const stepNum = firstNumber + index
-                const rerollGroup = `reroll-${uniqueId}-${index}`
 
                 return (
                     <div className="step-card" key={index}>
@@ -90,10 +95,16 @@ export function StepList({
                             id={`${uniqueId}-threshold-${index}`}
                             className="threshold-select"
                             value={step.threshold}
-                            onChange={(e) =>
-                                updateStep(index, { threshold: Number(e.target.value) as Threshold })
-                            }
+                            onChange={(e) => {
+                                const v = e.target.value
+                                updateStep(index, {
+                                    threshold: (v === 'auto' ? 'auto' : Number(v)) as Step['threshold'],
+                                })
+                            }}
                         >
+                            {SHOW_AUTO[range] && (
+                                <option value="auto">Auto.</option>
+                            )}
                             {thresholds.map((t) => (
                                 <option key={t} value={t}>
                                     {thresholdLabel(t)}
@@ -108,11 +119,13 @@ export function StepList({
                                 {opts.showRerollOnes && (
                                     <label className="pill">
                                         <input
-                                            type="radio"
-                                            name={rerollGroup}
+                                            type="checkbox"
                                             checked={step.rerollOnes === true}
-                                            onChange={() =>
-                                                updateStep(index, { rerollOnes: true, rerollAll: false })
+                                            onChange={(e) =>
+                                                updateStep(index, {
+                                                    rerollOnes: e.target.checked,
+                                                    ...(e.target.checked ? { rerollAll: false } : {}),
+                                                })
                                             }
                                         />
                                         <span>Repetir 1s</span>
@@ -121,11 +134,13 @@ export function StepList({
                                 {opts.showRerollAll && (
                                     <label className="pill">
                                         <input
-                                            type="radio"
-                                            name={rerollGroup}
+                                            type="checkbox"
                                             checked={step.rerollAll === true}
-                                            onChange={() =>
-                                                updateStep(index, { rerollOnes: false, rerollAll: true })
+                                            onChange={(e) =>
+                                                updateStep(index, {
+                                                    rerollAll: e.target.checked,
+                                                    ...(e.target.checked ? { rerollOnes: false } : {}),
+                                                })
                                             }
                                         />
                                         <span>Repetir todo</span>

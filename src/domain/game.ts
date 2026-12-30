@@ -5,18 +5,18 @@ import { successProbability } from './probability'
 const applyStep: Record<Step['countsAs'], (p: number, step: Step) => number> = {
     success: (p, step) => {
         let result = p
+        const isAuto = step.threshold === 'auto'
         // Reroll 1s: si sacas 1, repites. Multiplica la probabilidad por 7/6.
-        if (step.rerollOnes && result > 0 && result < 1) {
+        if (!isAuto && step.rerollOnes && result > 0 && result < 1) {
             result = result * 7 / 6
         }
         // Reroll all: si fallas, repites. Nueva probabilidad: p + (1-p)*p = p*(2-p)
-        if (step.rerollAll && result > 0 && result < 1) {
+        if (!isAuto && step.rerollAll && result > 0 && result < 1) {
             result = result + (1 - result) * result
         }
-        // Extra dice from sustained hits (critical value generates extra dice)
-        // Critical only counts if it's also a success (criticalValue >= threshold)
+        // Critical only counts if there's a die roll and criticalValue >= threshold
         const criticalValue = step.criticalValue ?? 6
-        const pCritical = criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0
+        const pCritical = step.threshold !== 'auto' && criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0
         return result + (result > 0 ? (step.extraOnSix ?? 0) * pCritical : 0)
     },
     failure: (p) => 1 - p,
@@ -31,8 +31,8 @@ export function stepProbability(step: Step): number {
 function lethalPairFactor(step: Step, next: Step): number {
     const p = successProbability(step.threshold);
     const criticalValue = step.criticalValue ?? 6;
-    // Critical only counts if it's also a success (criticalValue >= threshold)
-    const pCritical = criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0;
+    // Critical only counts if there's a die roll and criticalValue is also a success
+    const pCritical = step.threshold !== 'auto' && criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0;
     
     // Calculate probabilities accounting for rerolls
     let sixes: number;
@@ -66,6 +66,8 @@ function hasLethalNext(step: Step, next: Step | undefined): next is Step {
     if (step.countsAs !== 'success' || step.lethalOnSix !== true || next === undefined) {
         return false
     }
+    // Auto-hit: no die roll, no criticals, lethal doesn't apply
+    if (step.threshold === 'auto') return false
     // Lethal only counts if criticalValue is also a success (criticalValue >= threshold)
     const criticalValue = step.criticalValue ?? 6
     return criticalValue >= step.threshold
@@ -76,7 +78,7 @@ function hasLethalNext(step: Step, next: Step | undefined): next is Step {
 function devastatingPairFactor(step: Step, next: Step): number {
     const pBase = successProbability(step.threshold);
     const criticalValue = step.criticalValue ?? 6;
-    const pCritBase = criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0;
+    const pCritBase = step.threshold !== 'auto' && criticalValue >= step.threshold ? (7 - criticalValue) / 6 : 0;
 
     // Success probability with rerolls (without extras)
     let pSuccess = pBase;
@@ -110,6 +112,8 @@ function hasDevastatingNext(step: Step, next: Step | undefined): next is Step {
     if (step.countsAs !== 'success' || step.devastating !== true || next === undefined) {
         return false;
     }
+    // Auto-hit: no die roll, no criticals, devastating doesn't apply
+    if (step.threshold === 'auto') return false;
     const criticalValue = step.criticalValue ?? 6;
     return criticalValue >= step.threshold && next.countsAs === 'failure';
 }
